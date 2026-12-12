@@ -570,12 +570,20 @@
       return availableVoices.find(v => /zh[-_]TW/i.test(v.lang)) || availableVoices.find(v => /^zh/i.test(v.lang)) || null;
     }
 
+    let speechSessionId = 0;
+    let shownIosSilentTip = false;
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
     function stopSpeechAndTimers() {
+      speechSessionId += 1;
       clearInterval(state.loopTimer);
       state.loopTimer = null;
       document.getElementById('loop-banner-fable').classList.remove('visible');
       document.getElementById('loop-banner-reveal').classList.remove('visible');
-      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      if ('speechSynthesis' in window && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
+        window.speechSynthesis.cancel();
+      }
+      window.__activeUtterance = null;
       state.ttsState = 'idle';
       updateTtsButtons();
       document.getElementById('anim-stage').classList.remove('is-speaking');
@@ -595,18 +603,67 @@
       document.getElementById('btn-reveal-speed').textContent = spd;
     }
 
+    function splitIntoChunks(text) {
+      return text
+        .replace(/\n+/g, '。')
+        .split(/(?<=[。！？.!?])\s*/)
+        .map(s => s.trim())
+        .filter(Boolean);
+    }
+
     function speakText(text, onComplete) {
       if (!('speechSynthesis' in window)) { showToast('此瀏覽器不支援語音朗讀'); return; }
       stopSpeechAndTimers();
-      const utter = new SpeechSynthesisUtterance(text);
+      const mySession = speechSessionId;
+      const chunks = splitIntoChunks(text);
+      if (!chunks.length) return;
+
+      if (isIOS && !shownIosSilentTip) {
+        shownIosSilentTip = true;
+        showToast('🔊 若無聲請關閉 iPhone 靜音模式 (Silent Mode)');
+      }
+
       const voice = pickBestVoice(state.lang);
-      if (voice) { utter.voice = voice; utter.lang = voice.lang; }
-      else { utter.lang = state.lang === 'en' ? 'en-US' : (state.settings.zhDialect || 'zh-HK'); }
-      utter.rate = state.speeds[state.speedIndex];
-      utter.onstart = () => { state.ttsState = 'speaking'; updateTtsButtons(); if (state.screen === 'fable') document.getElementById('anim-stage').classList.add('is-speaking'); };
-      utter.onend = () => { state.ttsState = 'idle'; updateTtsButtons(); document.getElementById('anim-stage').classList.remove('is-speaking'); if (typeof onComplete === 'function') onComplete(); };
-      utter.onerror = () => { state.ttsState = 'idle'; updateTtsButtons(); document.getElementById('anim-stage').classList.remove('is-speaking'); };
-      window.speechSynthesis.speak(utter);
+      const targetLang = voice ? voice.lang : (state.lang === 'en' ? 'en-US' : (state.settings.zhDialect || 'zh-HK'));
+      let idx = 0;
+
+      state.ttsState = 'speaking';
+      updateTtsButtons();
+      if (state.screen === 'fable') document.getElementById('anim-stage').classList.add('is-speaking');
+
+      function speakNextChunk() {
+        if (mySession !== speechSessionId) return;
+        if (idx >= chunks.length) {
+          state.ttsState = 'idle';
+          window.__activeUtterance = null;
+          updateTtsButtons();
+          document.getElementById('anim-stage').classList.remove('is-speaking');
+          if (typeof onComplete === 'function') onComplete();
+          return;
+        }
+        const utter = new SpeechSynthesisUtterance(chunks[idx]);
+        if (voice) utter.voice = voice;
+        utter.lang = targetLang;
+        utter.rate = state.speeds[state.speedIndex];
+        utter.volume = 1.0;
+        window.__activeUtterance = utter;
+
+        utter.onend = () => {
+          if (mySession !== speechSessionId) return;
+          idx += 1;
+          speakNextChunk();
+        };
+        utter.onerror = () => {
+          if (mySession !== speechSessionId) return;
+          state.ttsState = 'idle';
+          window.__activeUtterance = null;
+          updateTtsButtons();
+          document.getElementById('anim-stage').classList.remove('is-speaking');
+        };
+        window.speechSynthesis.speak(utter);
+      }
+
+      speakNextChunk();
     }
 
     function toggleSpeech(getTextFn, onComplete) {
@@ -666,7 +723,7 @@
       return unseen[Math.floor(Math.random() * unseen.length)];
     }
 
-    async function loadNextFable(domainId = null) {
+    function loadNextFable(domainId = null) {
       stopSpeechAndTimers();
       state.activeDomain = domainId;
       state.currentFable = pickNextLocalFable(domainId);
@@ -674,7 +731,7 @@
       switchScreen('fable');
       syncWakeLock();
       if (state.autoLoop) {
-        setTimeout(() => { if (state.screen === 'fable' && state.autoLoop) speakText(getFableSpeechText(), onFableSpeechFinished); }, 380);
+        speakText(getFableSpeechText(), onFableSpeechFinished);
       }
     }
 
@@ -732,7 +789,7 @@
       switchScreen('reveal');
       syncWakeLock();
       if (autoSpeak || state.autoLoop) {
-        setTimeout(() => { if (state.screen === 'reveal' && (autoSpeak || state.autoLoop)) speakText(getRevealSpeechText(), onRevealSpeechFinished); }, 380);
+        speakText(getRevealSpeechText(), onRevealSpeechFinished);
       }
     }
 

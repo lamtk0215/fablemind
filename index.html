@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#FAF8F5" />
+  <title>寓言智庫 FableMind</title>
+  <style>
+    :root {
+      --bg: #FAF8F5;
+      --surface: #FFFFFF;
+      --surface-soft: #F3EFE8;
+      --ink: #1E1E1E;
+      --ink-muted: #6E6A63;
+      --ink-subtle: #9A948A;
+      --border: #E7E1D6;
+      --accent: #2C4A3E;
+      --accent-soft: #E9F0EC;
+      --accent-warm: #B85D3B;
+      --accent-warm-soft: #F9EDE8;
+      --shadow-sm: 0 2px 8px rgba(30, 30, 30, 0.04);
+      --shadow-md: 0 8px 24px rgba(30, 30, 30, 0.06);
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-pill: 999px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang HK", "PingFang TC", "Noto Sans TC", "Helvetica Neue", sans-serif;
+      --font-serif: "Noto Serif TC", "Songti TC", "PMingLiU", Georgia, "Times New Roman", serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      line-height: 1.6;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    #app {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      background: var(--bg);
+    }
+
+    .screen {
+      display: none;
+      flex-direction: column;
+      flex: 1;
+      padding: 16px 18px 28px;
+      animation: fadeSlideIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 14px;
+    }
+
+    .brand { display: flex; flex-direction: column; }
+    .brand-title {
+      font-family: var(--font-serif);
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: var(--ink);
+      line-height: 1.2;
+    }
+    .brand-sub {
+      font-size: 0.72rem;
+      color: var(--ink-muted);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .header-actions { display: flex; align-items: center; gap: 6px; }
+    .icon-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      border-radius: var(--radius-pill);
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .icon-btn:active { transform: scale(0.96); }
+    .icon-btn.square { padding: 6px 9px; }
+    .badge {
+      background: var(--surface-soft);
+      color: var(--ink);
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: var(--radius-pill);
+    }
+
+    .hero-btn {
+      width: 100%;
+      border: none;
+      background: var(--accent);
+      color: #FAF8F5;
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 6px;
+      transition: transform 0.12s, background 0.2s;
+    }
+    .hero-btn:active { transform: scale(0.985); }
+
+    .autoloop-card {
+      margin-top: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: var(--shadow-sm);
+    }
+    .autoloop-text { display: flex; flex-direction: column; }
+    .autoloop-title { font-size: 0.88rem; font-weight: 600; color: var(--ink); }
+    .autoloop-desc { font-size: 0.74rem; color: var(--ink-muted); }
+
+    .switch { position: relative; display: inline-block; width: 44px; height: 26px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; cursor: pointer; inset: 0;
+      background-color: #D8D2C7; transition: 0.22s; border-radius: 999px;
+    }
+    .slider:before {
+      position: absolute; content: ""; height: 20px; width: 20px; left: 3px; bottom: 3px;
+      background-color: white; transition: 0.22s; border-radius: 50%;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    }
+    .switch input:checked + .slider { background-color: var(--accent); }
+    .switch input:checked + .slider:before { transform: translateX(18px); }
+
+    .section-label {
+      margin: 18px 0 10px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    .domain-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .domain-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px 14px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.12s, border-color 0.2s, background 0.2s;
+    }
+    .domain-card:active { transform: scale(0.97); }
+    .domain-card:hover { border-color: #CFC6B7; }
+    .domain-emoji { font-size: 1.35rem; line-height: 1; }
+    .domain-zh { font-family: var(--font-serif); font-size: 1.02rem; font-weight: 700; color: var(--ink); }
+    .domain-en { font-size: 0.76rem; color: var(--ink-muted); }
+
+    .lang-pill {
+      display: inline-flex;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-pill);
+      padding: 2px;
+    }
+    .lang-pill button {
+      border: none; background: transparent; color: var(--ink-muted);
+      font-size: 0.78rem; font-weight: 600; padding: 5px 11px;
+      border-radius: var(--radius-pill); cursor: pointer;
+    }
+    .lang-pill button.active {
+      background: var(--surface); color: var(--ink);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+
+    .anim-stage {
+      height: 88px;
+      display: flex; align-items: center; justify-content: center;
+      margin: 4px 0 12px;
+      border-radius: var(--radius-lg);
+      background: linear-gradient(180deg, rgba(243,239,232,0.7) 0%, rgba(250,248,245,0.2) 100%);
+      border: 1px solid rgba(231, 225, 214, 0.7);
+      position: relative; overflow: hidden;
+      transition: box-shadow 0.4s ease, border-color 0.4s ease;
+    }
+    .anim-stage.is-speaking {
+      border-color: rgba(44, 74, 62, 0.35);
+      box-shadow: 0 0 0 4px rgba(44, 74, 62, 0.06);
+      animation: speakingPulse 2.2s ease-in-out infinite;
+    }
+    @keyframes speakingPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.015); } }
+    .anim-domain-tag {
+      position: absolute; top: 8px; left: 12px;
+      font-size: 0.7rem; color: var(--ink-muted); letter-spacing: 0.04em;
+    }
+
+    .audio-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-pill); padding: 6px 8px; margin-bottom: 14px;
+      box-shadow: var(--shadow-sm);
+    }
+    .audio-btn {
+      border: none; background: var(--accent); color: #FAF8F5;
+      border-radius: var(--radius-pill); padding: 7px 14px;
+      font-size: 0.82rem; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .audio-btn.secondary { background: var(--surface-soft); color: var(--ink); padding: 7px 10px; font-size: 0.76rem; }
+    .audio-btn.loop-on { background: var(--accent-soft); color: var(--accent); border: 1px solid rgba(44, 74, 62, 0.22); }
+
+    .loop-banner {
+      display: none; align-items: center; justify-content: space-between; gap: 8px;
+      background: var(--accent-soft); color: var(--accent);
+      border-radius: var(--radius-md); padding: 8px 12px;
+      font-size: 0.78rem; font-weight: 600; margin-bottom: 12px;
+    }
+    .loop-banner.visible { display: flex; }
+    .loop-banner button {
+      border: none; background: rgba(44, 74, 62, 0.12); color: var(--accent);
+      border-radius: var(--radius-pill); padding: 3px 9px; font-size: 0.72rem; font-weight: 600; cursor: pointer;
+    }
+
+    .story-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 22px 20px;
+      box-shadow: var(--shadow-sm); flex: 1;
+    }
+    .story-title {
+      font-family: var(--font-serif); font-size: 1.38rem; font-weight: 700;
+      line-height: 1.35; margin: 0 0 14px; color: var(--ink);
+    }
+    .story-body {
+      font-family: var(--font-serif); font-size: 1.04rem; line-height: 1.88;
+      color: #2A2825; white-space: pre-line; margin: 0;
+    }
+
+    .cta-primary {
+      width: 100%; margin-top: 16px; border: none; background: var(--ink);
+      color: #FAF8F5; border-radius: var(--radius-lg); padding: 15px 18px;
+      font-size: 0.96rem; font-weight: 600; cursor: pointer;
+    }
+
+    .concept-header {
+      background: var(--surface); border: 1px solid var(--border);
+      border-left: 4px solid var(--accent-warm); border-radius: var(--radius-lg);
+      padding: 18px; margin-bottom: 14px; box-shadow: var(--shadow-sm);
+    }
+    .concept-kicker { font-size: 0.72rem; font-weight: 600; color: var(--accent-warm); letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 4px; }
+    .concept-title-zh { font-family: var(--font-serif); font-size: 1.38rem; font-weight: 700; color: var(--ink); line-height: 1.3; }
+    .concept-title-en { font-size: 0.95rem; font-weight: 600; color: var(--ink-muted); margin-top: 2px; }
+
+    .reveal-section {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 18px; margin-bottom: 12px; box-shadow: var(--shadow-sm);
+    }
+    .reveal-section h3 { margin: 0 0 10px; font-size: 0.84rem; font-weight: 700; color: var(--accent); }
+    .reveal-section p { margin: 0; font-size: 0.96rem; line-height: 1.75; color: #2A2825; }
+    .mapping-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 10px; }
+    .mapping-list li { font-size: 0.93rem; line-height: 1.65; color: #2A2825; }
+
+    .reveal-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+    .action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .btn-outline {
+      border: 1px solid var(--border); background: var(--surface); color: var(--ink);
+      border-radius: var(--radius-md); padding: 12px 14px; font-size: 0.88rem; font-weight: 600; cursor: pointer;
+    }
+    .btn-outline.saved { background: var(--accent-warm-soft); border-color: rgba(184, 93, 59, 0.35); color: var(--accent-warm); }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(30, 30, 30, 0.42);
+      display: none; align-items: flex-end; justify-content: center; z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-sheet {
+      width: 100%; max-width: 480px; max-height: 82vh; background: var(--bg);
+      border-radius: 22px 22px 0 0; padding: 18px 18px 28px; overflow-y: auto;
+      box-shadow: 0 -8px 30px rgba(0,0,0,0.12);
+    }
+    .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .modal-title { font-family: var(--font-serif); font-size: 1.15rem; font-weight: 700; margin: 0; }
+    .list-item {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md);
+      padding: 12px 14px; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer;
+    }
+    .list-item-title { font-weight: 600; font-size: 0.92rem; color: var(--ink); }
+    .list-item-sub { font-size: 0.76rem; color: var(--ink-muted); }
+    .setting-group { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 14px; margin-bottom: 12px; }
+    .setting-label { display: block; font-size: 0.84rem; font-weight: 600; margin-bottom: 6px; }
+    .setting-help { font-size: 0.74rem; color: var(--ink-muted); margin-top: 4px; }
+    select { width: 100%; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--ink); font-size: 0.86rem; }
+    .empty-state { text-align: center; padding: 28px 16px; color: var(--ink-muted); font-size: 0.88rem; }
+
+    .anim-health-orb { animation: breathe 4.2s ease-in-out infinite; transform-origin: center; }
+    .anim-health-ring { animation: breatheRing 4.2s ease-in-out infinite; transform-origin: center; }
+    @keyframes breathe { 0%, 100% { transform: scale(0.86); opacity: 0.85; } 50% { transform: scale(1.12); opacity: 1; } }
+    @keyframes breatheRing { 0%, 100% { transform: scale(0.92); opacity: 0.25; } 50% { transform: scale(1.25); opacity: 0.55; } }
+    .candle-1 { animation: candleBob 2.4s ease-in-out infinite; }
+    .candle-2 { animation: candleBob 2.4s ease-in-out 0.4s infinite; }
+    .candle-3 { animation: candleBob 2.4s ease-in-out 0.8s infinite; }
+    .candle-4 { animation: candleBob 2.4s ease-in-out 1.2s infinite; }
+    @keyframes candleBob { 0%, 100% { transform: translateY(3px); } 50% { transform: translateY(-5px); } }
+    .block-1 { animation: stackPulse 3.2s ease-in-out infinite; }
+    .block-2 { animation: stackPulse 3.2s ease-in-out 0.45s infinite; }
+    .block-3 { animation: stackPulse 3.2s ease-in-out 0.9s infinite; }
+    .block-4 { animation: stackPulse 3.2s ease-in-out 1.35s infinite; }
+    @keyframes stackPulse { 0%, 100% { opacity: 0.55; transform: translateY(2px); } 50% { opacity: 1; transform: translateY(-2px); } }
+    .wave-path { stroke-dasharray: 180; animation: waveFlow 4s linear infinite; }
+    @keyframes waveFlow { from { stroke-dashoffset: 360; } to { stroke-dashoffset: 0; } }
+    .node-pulse { animation: nodeGlow 3s ease-in-out infinite; transform-origin: center; }
+    @keyframes nodeGlow { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+    .gear-cw { animation: spinCW 9s linear infinite; transform-origin: 48px 34px; }
+    .gear-ccw { animation: spinCCW 9s linear infinite; transform-origin: 84px 44px; }
+    @keyframes spinCW { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes spinCCW { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+
+    .toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
+      background: var(--ink); color: #FAF8F5; padding: 9px 16px; border-radius: var(--radius-pill);
+      font-size: 0.82rem; opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; z-index: 200; white-space: nowrap;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <section id="screen-home" class="screen active">
+      <header class="top-bar">
+        <div class="brand">
+          <span class="brand-title">寓言智庫</span>
+          <span class="brand-sub">FableMind</span>
+        </div>
+        <div class="header-actions">
+          <button class="icon-btn" id="btn-open-bookmarks" title="Bookmarks">❤️ 收藏 <span class="badge" id="bookmark-count">0</span></button>
+          <button class="icon-btn" id="btn-open-learned" title="Learned Concepts">📚 已學 <span class="badge" id="learned-count">0</span></button>
+          <button class="icon-btn square" id="btn-open-settings" title="Settings">⚙️</button>
+        </div>
+      </header>
+      <button class="hero-btn" id="btn-random-fable"><span>🎲</span><span>隨機無限學 / Random Fable</span></button>
+      <div class="autoloop-card">
+        <div class="autoloop-text">
+          <span class="autoloop-title">🎧 邊行邊聽自動連播模式</span>
+          <span class="autoloop-desc">Walk &amp; Listen Auto-Loop · 粵語優先</span>
+        </div>
+        <label class="switch" aria-label="Walk and Listen Auto-Loop">
+          <input type="checkbox" id="toggle-autoloop-home" />
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="section-label">探索領域 · Domains</div>
+      <div class="domain-grid" id="domain-grid"></div>
+    </section>
+
+    <section id="screen-fable" class="screen">
+      <header class="top-bar">
+        <button class="icon-btn" id="btn-fable-back">← 返回</button>
+        <div class="lang-pill" id="lang-pill-fable">
+          <button data-lang="zh" class="active">中文</button>
+          <button data-lang="en">EN</button>
+        </div>
+        <button class="icon-btn" id="btn-fable-next">✨ 換一則 / Next</button>
+      </header>
+      <div class="anim-stage" id="anim-stage">
+        <span class="anim-domain-tag" id="anim-domain-tag"></span>
+        <div id="anim-svg-container"></div>
+      </div>
+      <div class="audio-bar">
+        <button class="audio-btn" id="btn-fable-tts">🔊 朗讀 / Listen</button>
+        <div style="display:flex; gap:6px;">
+          <button class="audio-btn secondary" id="btn-fable-speed">1.0x</button>
+          <button class="audio-btn secondary" id="btn-fable-loop">🎧 連播: 關</button>
+        </div>
+      </div>
+      <div class="loop-banner" id="loop-banner-fable">
+        <span id="loop-status-fable">思考中...</span>
+        <button id="btn-skip-timer-fable">立即繼續</button>
+      </div>
+      <article class="story-card">
+        <h1 class="story-title" id="fable-title"></h1>
+        <p class="story-body" id="fable-body"></p>
+      </article>
+      <button class="cta-primary" id="btn-reveal-concept">我睇完故事，揭曉背後概念 →</button>
+    </section>
+
+    <section id="screen-reveal" class="screen">
+      <header class="top-bar">
+        <button class="icon-btn" id="btn-reveal-back">← 故事</button>
+        <div class="lang-pill" id="lang-pill-reveal">
+          <button data-lang="zh" class="active">中文</button>
+          <button data-lang="en">EN</button>
+        </div>
+        <button class="icon-btn" id="btn-reveal-loop">🎧 連播: 關</button>
+      </header>
+      <div class="audio-bar">
+        <button class="audio-btn" id="btn-reveal-tts">🔊 朗讀解析</button>
+        <button class="audio-btn secondary" id="btn-reveal-speed">1.0x</button>
+      </div>
+      <div class="loop-banner" id="loop-banner-reveal">
+        <span id="loop-status-reveal">即將播放下一則...</span>
+        <button id="btn-skip-timer-reveal">立即下一則</button>
+      </div>
+      <div class="concept-header">
+        <div class="concept-kicker" id="reveal-domain-kicker"></div>
+        <div class="concept-title-zh" id="reveal-concept-zh"></div>
+        <div class="concept-title-en" id="reveal-concept-en"></div>
+      </div>
+      <div class="reveal-section">
+        <h3 id="label-core-theory">核心專業概念 · Core Theory</h3>
+        <p id="reveal-theory-text"></p>
+      </div>
+      <div class="reveal-section">
+        <h3 id="label-mapping">故事情節對應 · Story-to-Concept Mapping</h3>
+        <ul class="mapping-list" id="reveal-mapping-list"></ul>
+      </div>
+      <div class="reveal-actions">
+        <button class="cta-primary" style="margin-top:0; background: var(--accent);" id="btn-next-concept">➡️ 繼續學下一個新概念 / Next Concept</button>
+        <div class="action-row">
+          <button class="btn-outline" id="btn-save-bookmark">📖 收藏 / Save</button>
+          <button class="btn-outline" id="btn-go-home">返回主頁 / Home</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="modal-backdrop">
+    <div class="modal-sheet" id="modal-sheet">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modal-title"></h2>
+        <button class="icon-btn" id="btn-close-modal">✕ 關閉</button>
+      </div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const DOMAINS = [
+      { id: 'health', zh: '健康', en: 'Health', emoji: '🫁' },
+      { id: 'speculation', zh: '投機', en: 'Speculation', emoji: '📈' },
+      { id: 'value_investing', zh: '價值投資', en: 'Value Investing', emoji: '🏛️' },
+      { id: 'psychology', zh: '行為心理學', en: 'Psychology', emoji: '🧠' },
+      { id: 'intl_tax', zh: '國際稅務', en: "Int'l Tax", emoji: '🌐' },
+      { id: 'management', zh: '管理學', en: 'Management', emoji: '⚙️' }
+    ];
+
+    const DOMAIN_SVGS = {
+      health: `<svg width="120" height="72" viewBox="0 0 120 72" fill="none"><circle class="anim-health-ring" cx="60" cy="36" r="24" stroke="#2C4A3E" stroke-width="1.5" stroke-dasharray="3 4"/><circle class="anim-health-orb" cx="60" cy="36" r="16" fill="#2C4A3E" fill-opacity="0.18" stroke="#2C4A3E" stroke-width="2"/><circle cx="60" cy="36" r="5" fill="#2C4A3E"/></svg>`,
+      speculation: `<svg width="130" height="72" viewBox="0 0 130 72" fill="none"><g class="candle-1"><line x1="26" y1="14" x2="26" y2="56" stroke="#B85D3B" stroke-width="1.5"/><rect x="21" y="24" width="10" height="20" rx="2" fill="#B85D3B"/></g><g class="candle-2"><line x1="52" y1="18" x2="52" y2="60" stroke="#2C4A3E" stroke-width="1.5"/><rect x="47" y="28" width="10" height="18" rx="2" fill="#2C4A3E"/></g><g class="candle-3"><line x1="78" y1="10" x2="78" y2="52" stroke="#2C4A3E" stroke-width="1.5"/><rect x="73" y="18" width="10" height="22" rx="2" fill="#2C4A3E"/></g><g class="candle-4"><line x1="104" y1="20" x2="104" y2="58" stroke="#B85D3B" stroke-width="1.5"/><rect x="99" y="30" width="10" height="16" rx="2" fill="#B85D3B"/></g></svg>`,
+      value_investing: `<svg width="130" height="72" viewBox="0 0 130 72" fill="none"><rect class="block-1" x="20" y="46" width="18" height="14" rx="3" fill="#2C4A3E" fill-opacity="0.45"/><rect class="block-2" x="44" y="36" width="18" height="24" rx="3" fill="#2C4A3E" fill-opacity="0.65"/><rect class="block-3" x="68" y="24" width="18" height="36" rx="3" fill="#2C4A3E" fill-opacity="0.82"/><rect class="block-4" x="92" y="12" width="18" height="48" rx="3" fill="#2C4A3E"/></svg>`,
+      psychology: `<svg width="140" height="72" viewBox="0 0 140 72" fill="none"><path class="wave-path" d="M10 36 C 28 12, 46 60, 70 36 C 94 12, 112 60, 130 36" stroke="#2C4A3E" stroke-width="2.2" stroke-linecap="round"/><path class="wave-path" d="M10 36 C 28 60, 46 12, 70 36 C 94 60, 112 12, 130 36" stroke="#B85D3B" stroke-width="1.6" stroke-opacity="0.7" stroke-linecap="round"/></svg>`,
+      intl_tax: `<svg width="136" height="72" viewBox="0 0 136 72" fill="none"><line x1="28" y1="36" x2="68" y2="18" stroke="#CFC6B7" stroke-width="1.5"/><line x1="28" y1="36" x2="68" y2="54" stroke="#CFC6B7" stroke-width="1.5"/><line x1="68" y1="18" x2="108" y2="36" stroke="#CFC6B7" stroke-width="1.5"/><line x1="68" y1="54" x2="108" y2="36" stroke="#CFC6B7" stroke-width="1.5"/><line x1="68" y1="18" x2="68" y2="54" stroke="#CFC6B7" stroke-width="1.5" stroke-dasharray="3 3"/><circle class="node-pulse" cx="28" cy="36" r="6" fill="#2C4A3E"/><circle class="node-pulse" cx="68" cy="18" r="5" fill="#B85D3B"/><circle class="node-pulse" cx="68" cy="54" r="5" fill="#2C4A3E"/><circle class="node-pulse" cx="108" cy="36" r="6" fill="#2C4A3E"/></svg>`,
+      management: `<svg width="130" height="72" viewBox="0 0 130 72" fill="none"><g class="gear-cw" stroke="#2C4A3E" stroke-width="2"><circle cx="48" cy="34" r="14" stroke-dasharray="5 4"/><circle cx="48" cy="34" r="6" fill="#FAF8F5"/></g><g class="gear-ccw" stroke="#B85D3B" stroke-width="2"><circle cx="84" cy="44" r="11" stroke-dasharray="4 3.5"/><circle cx="84" cy="44" r="4.5" fill="#FAF8F5"/></g></svg>`
+    };
+
+    const BUILTIN_FABLES = [
+      { id: 'health-hormesis', domain: 'health', zh: { title: '溫室裡的橡樹苗', story: '古希臘城邦的皇家園丁培育了兩棵橡樹苗。第一棵種在全天候恆溫、無風無雨的玻璃溫室裡，泥土永遠濕潤，陽光經過濾鏡變得柔和；第二棵種在山坡上，每天承受海風吹襲，偶爾還會經歷幾日乾旱。\n\n頭兩年，溫室裡的橡樹長得又快又高，葉片油亮，園丁引以為傲。直到第三年秋天，一場尋常的季候風吹過，園丁打開溫室天窗讓它透氣，這棵看似高大的橡樹竟在一夜之間攔腰折斷。\n\n而山坡上那棵長得慢、樹幹略微粗糙的橡樹，卻在狂風中紋絲不動。老木匠鋸開兩棵樹的橫切面，發現溫室橡樹的木質部鬆軟空洞，而山坡橡樹則密布著一層層堅韌的應力木。', concept: '毒物興奮效應', theory: '毒物興奮效應（Hormesis）指生物體在面對低劑量、間歇性的壓力源（如冷熱交替、適度缺氧、力量訓練或間歇性斷食）時，不會受損，反而會啟動細胞修復、粒線體新生與抗氧化防禦系統，使整體適應力高於基準線。相反，完全消除壓力會導致系統退化與脆弱性上升。', mapping: ['溫室的恆溫無風環境 → 過度保護導致缺乏良性刺激，組織結構退化。', '山坡上的海風與短暫乾旱 → 可控、間歇性的低劑量壓力源（Hormetic Stressors）。', '山坡橡樹密布的應力木 → 生物體超額補償（Supercompensation）後的結構強化。', '尋常季候風吹斷溫室橡樹 → 缺乏壓力適應的系統在面對微小波動時極易崩潰。'] }, en: { title: 'The Oak in the Glasshouse', story: 'A royal gardener raised two oak saplings. The first lived inside a climate-controlled glasshouse with filtered light, constant moisture, and zero wind. The second was planted on a coastal ridge, buffeted by salt winds and occasional dry spells.\n\nFor two years, the glasshouse oak shot upward with glossy leaves, making the gardener proud. In the third autumn, he opened the roof vents during a mild seasonal breeze. Overnight, the tall glasshouse oak snapped cleanly in half.\n\nMeanwhile, the shorter, gnarled ridge oak stood unmoved. When a carpenter sliced both trunks, the glasshouse oak was hollow and spongy inside, while the ridge oak was packed with dense, resilient reaction wood.', concept: 'Hormesis', theory: 'Hormesis is a biphasic biological dose-response in which low-dose, intermittent stressors—such as resistance training, thermal stress, or brief fasting—trigger cellular repair, mitochondrial biogenesis, and antioxidant defenses, leaving the organism stronger than baseline. Total absence of stress causes atrophy and fragility.', mapping: ['The climate-controlled glasshouse → Complete removal of stressors, leading to structural atrophy.', 'Coastal winds and brief dry spells → Controlled, intermittent hormetic stressors.', 'Dense reaction wood in the ridge oak → Biological supercompensation and adaptive resilience.', 'Snapping in a mild breeze → Fragility of an unchallenged system when exposed to ordinary variance.'] } },
+      { id: 'health-allostatic-load', domain: 'health', zh: { title: '從未熄火的驛站馬車', story: '北境驛站有一匹最出色的駿馬。每當緊急軍情抵達，馬夫便猛抽一鞭，駿馬腎上腺素飆升，能日行三百里。起初，只要跑完一趟讓牠在草場靜養三日，牠便能恢復神采。\n\n後來邊境謠言四起，驛站長要求馬夫每天早晚都讓駿馬套上鞍具、聽著戰鼓聲待命，即使整個月都沒有真正的軍情。駿馬沒有再狂奔過一天，卻在半年後某個平靜的清晨突然倒地不起。\n\n獸醫檢查後說：「牠不是累死在戰場上，而是死在馬廄裡。牠的心跳與肌肉從未真正收到『安全』的訊號。」', concept: '異靜態負荷', theory: '異靜態負荷（Allostatic Load）是神經內分泌學概念，指身體為了維持穩定（異靜態調節），長期反覆啟動壓力反應系統（HPA軸、皮質醇與交感神經）所累積的生理磨損。急性壓力本具保護作用，但慢性、無法關閉的警覺狀態會導致代謝失調、慢性發炎與心血管損傷。', mapping: ['緊急軍情與跑完後的草場靜養 → 健康的急性壓力反應與副交感神經恢復期。', '整月聽著戰鼓待命卻未出征 → 慢性心理壓力與預期性焦慮，令壓力軸持續開啟。', '平靜清晨突然倒地 → 長期異靜態負荷超載後引發的系統性崩潰。'] }, en: { title: 'The Stallion That Never Unharnessed', story: 'A frontier relay station owned a prized stallion. Whenever urgent dispatches arrived, the rider spurred him on, and the horse could cover a hundred miles. As long as he grazed undisturbed for three days afterward, he recovered completely.\n\nThen rumors of war spread. The stationmaster ordered the stallion kept bridled and saddled beside beating war drums day and night, just in case. For six months, not a single dispatch arrived. Yet one quiet morning, the stallion collapsed in his stall.\n\nThe veterinarian shook his head: "He did not die from running. He died because his heart and muscles never once received the signal that it was safe to stand down."', concept: 'Allostatic Load', theory: 'Allostatic load is the cumulative physiological wear and tear caused by chronic activation of the body’s stress-response systems (HPA axis, cortisol, sympathetic nervous system). While acute stress is adaptive, failing to turn off the alarm during rest drives systemic inflammation, metabolic dysfunction, and organ fatigue.', mapping: ['Urgent dispatch followed by three days of grazing → Adaptive acute stress paired with parasympathetic recovery.', 'Saddled beside war drums with no actual race → Chronic anticipatory stress keeping the stress axis locked on.', 'Collapsing on a quiet morning → Systemic breakdown once cumulative allostatic load exceeds physiological capacity.'] } },
+      { id: 'health-circadian', domain: 'health', zh: { title: '兩個不同步的鐘樓', story: '運河兩岸有兩座鐘樓：東岸鐘樓負責開閘放水，西岸鐘樓負責指揮商船入港。百年來，兩座鐘樓都以日出為準校對時間，運河運作天衣無縫。\n\n有一年，西岸鐘樓的守鐘人為了在深夜多收幾筆過路費，在鐘樓窗外掛起數十盞耀眼的油燈，讓自動感應日光的齒輪誤以為天還沒黑。結果西岸的鐘越走越慢，而東岸仍按日出放水。\n\n不出兩週，商船頻頻在退潮時擱淺，碼頭陷入混亂。奇怪的是，兩座鐘樓的齒輪本身全都完好無損。', concept: '晝夜節律失調', theory: '晝夜節律失調（Circadian Misalignment）指大腦視交叉上核（SCN）的主時鐘與肝臟、腸道等周邊器官時鐘失去同步。夜間人造藍光與深夜進食會向不同系統傳遞矛盾的時間訊號（Zeitgebers），即使總睡眠時數看似足夠，仍會引發胰島素阻抗與免疫力下降。', mapping: ['東岸與西岸鐘樓 → 中樞主時鐘（SCN）與周邊器官時鐘（如肝臟與腸道）。', '窗外耀眼的油燈 → 夜間強光等錯誤的時間授時因子（Zeitgebers）。', '齒輪完好卻商船擱淺 → 器官本身未病變，卻因時間相位錯位而導致系統性代謝失衡。'] }, en: { title: 'The Two Out-of-Sync Bell Towers', story: 'Two bell towers stood on opposite banks of a canal. The East Tower opened the floodgates; the West Tower signaled merchant ships to enter. For a century, both towers calibrated their gears to sunrise, and traffic flowed seamlessly.\n\nOne year, the West Tower keeper hung bright oil lamps outside his light-sensitive clockwork so he could collect tolls late into the night. The West clock drifted hours behind, while the East Tower still followed the dawn.\n\nWithin two weeks, ships were running aground at low tide. Strangely, when engineers inspected both towers, not a single gear was broken.', concept: 'Circadian Misalignment', theory: 'Circadian misalignment occurs when the brain’s central pacemaker (the suprachiasmatic nucleus) falls out of phase with peripheral clocks in the liver, gut, and muscles. Artificial light at night and late-night eating send conflicting time cues (zeitgebers), impairing glucose metabolism and recovery even when total sleep hours appear adequate.', mapping: ['East and West bell towers → Central brain clock (SCN) and peripheral organ clocks.', 'Oil lamps hung outside the clockwork → Artificial night light acting as a misleading zeitgeber.', 'Intact gears yet grounded ships → Metabolic dysfunction caused by phase desynchronization rather than organ failure.'] } },
+      { id: 'spec-winners-curse', domain: 'speculation', zh: { title: '藏在玻璃罐裡的金幣', story: '港口酒館的店主擺出一個裝滿古金幣的玻璃罐，邀請二十位經驗老到的船長競標。沒人知道裡面確切有多少枚金幣，大家只能憑目測估算，出價最高者得罐。\n\n大多數船長的估價落在八十到一百二十枚之間。唯有大副巴克看得特別樂觀，認定裡面至少有一百六十枚，於是豪氣地出價一百五十五枚成功奪標。\n\n當眾人歡呼著把金幣倒出來清點時，罐裡不多不少正好一百枚。巴克贏得了這場拍賣，卻成了全場唯一虧大錢的人。', concept: '贏家的詛咒', theory: '贏家的詛咒（Winner\'s Curse）是拍賣理論與共同價值資產定價中的核心現象：當資產真實價值對所有競標者相同但充滿不確定性時，每人的估值都有隨機誤差。最終得標者往往不是最懂行的人，而是對資產價值「高估最嚴重」的那一位，導致得標即意味著支付過高溢價。', mapping: ['裝滿未知數量金幣的玻璃罐 → 具有客觀「共同價值」（Common Value）但資訊不完全的標的資產。', '二十位船長分散的估價 → 市場參與者圍繞真實價值產生的估計誤差分佈。', '巴克出價最高卻虧損 → 在未考慮「條件期望值」下，贏得競標本身即篩選出最極端的樂觀偏差。'] }, en: { title: 'The Jar of Gold Coins', story: 'A harbor tavern keeper placed a glass jar filled with antique gold coins on the bar and invited twenty seasoned captains to bid for it. Nobody knew the exact count; they could only eyeball it, and the highest bidder took the jar.\n\nMost captains estimated between 80 and 120 coins. Only First Mate Buck felt unusually confident there were at least 160, so he boldly bid 155 and won to loud applause.\n\nWhen the coins were poured out and counted, there were exactly 100. Buck won the auction, and became the only person in the room to lose a fortune.', concept: "Winner's Curse", theory: "In common-value auctions where an asset has the same true value to all bidders but is estimated with uncertainty, the winning bid systematically comes from the bidder with the largest upward estimation error. Winning without shading one's bid for this selection bias implies overpaying.", mapping: ['The jar with an unknown coin count → A common-value asset priced under uncertainty.', 'Twenty captains’ varied guesses → Estimation noise distributed around the true intrinsic value.', 'Buck winning the bid yet losing money → Selection bias: winning proves your estimate was the most overly optimistic.'] } },
+      { id: 'spec-kelly', domain: 'speculation', zh: { title: '永不輸錢的擲幣賭徒', story: '一位數學家發現一枚特製銀幣，擲出正面的機率高達六成，反面只有四成。他帶著一萬兩銀子走進賭場，心想既然勝率佔優，何不每把都押上全部身家，好讓財富最快翻倍？\n\n第一局他贏了，身家變兩萬；第二局又贏了，變四萬。周圍的人驚呼他是賭神。第三局銀幣落下，是反面。短短十秒，他從四萬兩歸零，被請出賭場。\n\n在門外，他遇見另一位同樣知道銀幣秘密的老者。老者每次只押自己總資金的兩成，十年後，老者買下了整間賭場。', concept: '凱利準則與遍歷性破產', theory: '凱利準則（Kelly Criterion）指出，在具備正期望值的重複博弈中，最大化長期複利增長率的最佳下注比例為 f* = (bp - q) / b。由於複利是乘法過程（非遍歷性），過度下注（Overbetting）即使勝率極高，長期下來也必然遭遇歸零風險（Risk of Ruin）。', mapping: ['六成勝率的特製銀幣 → 具備正期望值（Positive EV）的交易優勢。', '數學家全押後第三局歸零 → 乘法過程中過度槓桿導致的遍歷性破產。', '老者每次只押兩成最終致富 → 符合凱利比例（2p - 1 = 20%），在成長率與生存率間取得數學最優解。'] }, en: { title: 'The Gambler with a Loaded Coin', story: 'A mathematician found a biased coin that landed heads 60% of the time. Walking into a casino with $10,000, he reasoned that since the odds were in his favor, betting his entire bankroll every flip would grow his wealth fastest.\n\nHe won the first flip ($20,000) and the second ($40,000). On the third flip, tails came up. In ten seconds, he was wiped out.\n\nOutside, he met an old man who knew the exact same coin. The old man only ever bet 20% of his current bankroll per flip. Ten years later, the old man owned the casino.', concept: 'Kelly Criterion & Risk of Ruin', theory: 'The Kelly Criterion determines the optimal fraction of capital to wager in repeated positive-expectation bets to maximize the geometric growth rate: f* = (bp - q) / b. Because compounding is multiplicative and non-ergodic, overbetting turns a positive edge into near-certain ruin over time.', mapping: ['The 60% biased coin → A genuine positive expected-value trading edge.', 'Going all-in and busting on flip three → Multiplicative absorbing barrier (risk of ruin) from over-leverage.', 'Betting 20% every flip → Exact Kelly fraction (2p - 1 = 20%), maximizing long-run compound growth without ruin.'] } },
+      { id: 'spec-reflexivity', domain: 'speculation', zh: { title: '被預言撐大的糧倉', story: '荒年將至的流言在城中傳開。原本糧倉裡存糧充足，足夠全城吃上兩年。但一位精明的糧商率先囤貨，推高了市集米價。\n\n農夫見米價大漲，決定暫緩賣糧；銀行見糧商手中存貨估值暴增，便借給他更多銀兩去收購鄰縣的米；百姓見米價日日攀升，恐慌地搶購三倍於平日的口糧。三個月後，原本充足的糧食真的在市面上徹底絕跡，荒年成真了。', concept: '反身性理論', theory: '反身性（Reflexivity）由索羅斯提出，指金融市場中參與者的認知偏差（認知功能）不僅被動反映基本面，還會透過價格變動反過來改變基本面本身（參與功能），形成自我強化的正反饋循環，直到偏差過大而崩潰。', mapping: ['荒年將至的流言與率先囤貨 → 市場參與者的主觀認知偏差。', '銀行因估值上升而追加放貸 → 價格上漲直接改善了融資條件，改變了真實基本面。', '原本存糧充足卻演變成真荒年 → 認知與現實相互強化的正反饋循環（Boom-Bust Cycle）。'] }, en: { title: 'The Famine Created by Rumor', story: 'A rumor of famine swept through a prosperous city whose granaries actually held two years of surplus. A shrewd merchant began hoarding rice, nudging market prices upward.\n\nSeeing higher prices, farmers held back their harvest. Banks, seeing the merchant’s inventory soar in value, lent him more silver to buy out neighboring counties. Terrified citizens bought triple their usual rations. Within three months, not a grain could be found on the shelves—the famine had become real.', concept: 'Reflexivity', theory: 'Formulated by George Soros, reflexivity describes a two-way feedback loop in markets: participants’ biased perceptions drive asset prices, and those price changes actively alter underlying fundamentals (such as credit availability and real demand), creating self-reinforcing boom-bust cycles.', mapping: ['Rumor of famine and initial hoarding → Biased participant expectations (cognitive function).', 'Banks lending more against rising inventory value → Rising prices directly altering real credit fundamentals.', 'A real shortage emerging from surplus → Self-reinforcing positive feedback loop turning perception into reality.'] } },
+      { id: 'val-margin-of-safety', domain: 'value_investing', zh: { title: '造橋師的十倍載重', story: '兩位工程師分別為商隊建造跨越峽谷的石橋。商隊最重的貨車約重十噸。第一位工程師精算了每一塊石頭的承重力，造出一座剛好能承受十二噸的橋，造價低廉，贏得了掌聲。\n\n第二位工程師卻固執地把橋造成能承受三十噸，既費時又昂貴，眾人嘲笑他浪費資源。五年後，一場罕見的暴雨沖鬆了橋墩地基，令兩座橋的承重力同時減半。第一座橋在普通貨車駛過時轟然坍塌，而第二座橋依然穩穩托住商隊。', concept: '安全邊際', theory: '安全邊際（Margin of Safety）由班傑明·葛拉漢提出，指投資者必須以顯著低於企業內在價值的價格買入資產。其核心作用並非為了追求暴利，而是為了吸收估值誤差、黑天鵝事件與未知的結構性風險，確保資本不致遭受永久性損失。', mapping: ['商隊貨車十噸卻造三十噸承重 → 以遠低於內在價值的折價買入，預留緩衝空間。', '精算十二噸承重的石橋 → 缺乏容錯率的精確估值，對假設條件極度敏感。', '暴雨沖鬆地基令承重減半 → 無法預測的宏觀衝擊或企業基本面惡化。'] }, en: { title: 'The Bridge Built for Thirty Tons', story: 'Two engineers each built a stone bridge for a caravan whose heaviest wagon weighed 10 tons. The first engineer calculated every stone to perfection and built a bridge rated for 12 tons—cheap, sleek, and widely praised.\n\nThe second engineer stubbornly built his bridge to hold 30 tons, drawing ridicule for wasting stone. Five years later, a flash flood weakened both foundations, cutting their load capacity in half. The first bridge collapsed under an ordinary wagon; the second carried the caravan safely across.', concept: 'Margin of Safety', theory: 'Coined by Benjamin Graham, Margin of Safety is the practice of purchasing an asset only when its market price sits well below its estimated intrinsic value. Its purpose is to render an accurate forecast of the future unnecessary by absorbing estimation errors and unforeseen shocks.', mapping: ['Building for 30 tons when wagons weigh 10 → Buying at a steep discount to intrinsic value.', 'The precision-engineered 12-ton bridge → Fragile valuation with zero room for error.', 'The flash flood halving capacity → Unpredictable macro or operational shocks that test structural resilience.'] } },
+      { id: 'val-moat', domain: 'value_investing', zh: { title: '深谷裡唯一的渡口', story: '絲綢之路上有一間客棧，裝潢華麗、飯菜美味，生意極好。不出半年，對街就開了三間更華麗、更便宜的新客棧，大家陷入削價競爭，最後無一獲利。\n\n十里外卻有一座簡陋的木橋，恰好架在百丈深谷唯一能通行的窄口上。無論周圍開多少間新客棧，所有商隊都必須付過橋費才能過河。橋主從不打廣告，卻世代富甲一方。', concept: '經濟護城河與超額資本回報', theory: '經濟護城河（Economic Moat）指企業擁有的結構性競爭優勢（如網絡效應、轉換成本、無形資產或規模優勢），能阻擋競爭者進入，使其長期維持高於資本成本的投資資本回報率（ROIC > WACC），而不被資本主義的均值回歸侵蝕。', mapping: ['裝潢華麗卻被模仿的客棧 → 缺乏護城河的業務，高利潤迅速吸引競爭者導致利潤歸零。', '深谷唯一窄口的木橋 → 不可複製的結構性壟斷或高轉換成本優勢。', '不打廣告卻世代獲利 → 企業長期維持高於資金成本的資本回報率（ROIC）。'] }, en: { title: 'The Only Crossing in the Gorge', story: 'A lavish inn along the Silk Road served exquisite meals and earned handsome profits. Within six months, three shinier, cheaper inns opened across the street, sparking a price war that bankrupted them all.\n\nTen miles away stood a plain wooden bridge spanning the only narrow crossing over a deep gorge. No matter how many inns opened nearby, every caravan had to pay the toll. The bridge keeper never advertised, yet his family grew wealthy for generations.', concept: 'Economic Moat & Persistent ROIC', theory: 'An Economic Moat is a durable structural advantage—such as network effects, switching costs, scale, or toll-bridge positioning—that shields a business from competition, allowing it to earn returns on invested capital (ROIC) above its cost of capital for decades.', mapping: ['The lavish inn copied by rivals → A business without barriers to entry, where excess profits are competed away.', 'The sole wooden bridge over the gorge → A structural toll-bridge moat with high barriers to replication.', 'Generational wealth without advertising → Sustained excess ROIC compounding undisturbed over time.'] } },
+      { id: 'val-mr-market', domain: 'value_investing', zh: { title: '情緒反覆的合夥人', story: '老農與鄰居合夥經營一座果園。這位鄰居有個怪脾氣：每天清晨都會敲門報出一個買斷或賣出果園股份的價錢。\n\n晴天時他興奮異常，喊出天價想買下老農的份額；稍微下點毛毛雨，他又悲觀得以為果樹全要死光，願以白菜價把自己的份額賤賣給老農。老農從不因為鄰居的叫喊而懷疑果樹的收成，他只在鄰居開價離譜地低時買入，離譜地高時賣出，其餘日子只管安靜修剪枝葉。', concept: '市場先生寓言', theory: '市場先生（Mr. Market）說明二級市場的每日報價反映的是群體情緒波動，而非企業內在價值的理性重估。理性投資者應將市場視為「服務自己的僕人而非指導自己的老師」，利用價格與價值的背離，而非被報價牽動情緒。', mapping: ['每天清晨敲門報價的鄰居 → 每日提供流動性與報價的股票市場。', '晴天喊天價、毛毛雨賤賣 → 市場在貪婪與恐懼間劇烈擺盪的非理性情緒。', '老農只看果樹收成並無視常態報價 → 專注企業基本面，僅在極端定價錯誤時出手。'] }, en: { title: 'The Moody Orchard Partner', story: 'A farmer co-owned an orchard with an eccentric neighbor. Every morning, the neighbor knocked on the door and named a price to either buy the farmer’s half or sell his own.\n\nOn sunny days, the neighbor grew euphoric and offered an absurd fortune. At the first sign of drizzle, he panicked that the trees would rot and offered his half for pennies. The farmer never let the neighbor’s mood dictate what the trees were worth—he bought when the price was ridiculously low, sold when it was absurdly high, and otherwise just tended his orchard.', concept: 'Mr. Market', theory: 'Benjamin Graham’s Mr. Market allegory illustrates that daily market prices reflect swings of crowd emotion rather than rational appraisals of business value. Disciplined investors treat market quotes as a convenience to exploit rather than an authority to obey.', mapping: ['The neighbor knocking every morning → The stock market offering continuous daily quotes.', 'Euphoria in sun, panic in drizzle → Crowd sentiment oscillating between greed and fear.', 'Tending the trees and ignoring ordinary quotes → Anchoring on intrinsic business cash flows instead of price noise.'] } },
+      { id: 'psy-sunk-cost', domain: 'psychology', zh: { title: '暴風雪裡的劇院門票', story: '阿明一個月前花了一千元買了一張歌劇門票。演出當晚，城市突然刮起百年一遇的暴風雪，地鐵停駛，出門不但寒冷刺骨，還可能滑倒受傷。\n\n朋友勸他留在家中喝熱茶，阿明卻咬牙穿上大衣說：「我已經花了一千元，不去的話錢就白費了！」\n\n結果他冒著風雪走了兩小時，抵達時凍得發抖，連第一幕都沒看進去。其實無論他出不出門，那一千元早已收不回來。', concept: '沉沒成本謬誤', theory: '沉沒成本謬誤（Sunk Cost Fallacy）指人們在決策時，不理性地把「已經付出且無法收回的成本」（金錢、時間、情感）納入考量，為了避免承認損失而繼續投入更多資源，導致效用進一步受損。理性決策應僅基於邊際未來成本與未來收益。', mapping: ['一個月前付出的一千元門票 → 已經發生且不可逆轉的沉沒成本。', '暴風雪中步行兩小時的痛苦 → 為了「不浪費」過去成本而額外付出的邊際新成本。', '凍得發抖看不進演出 → 忽略未來淨效用，反而讓整體結果變得更糟。'] }, en: { title: 'The Opera Ticket in a Blizzard', story: 'A month ago, Ming paid $150 for an opera ticket. On the night of the performance, a fierce blizzard shut down the subways and turned the streets to ice.\n\nHis friend urged him to stay warm at home, but Ming pulled on his coat and said, "I already paid $150—if I don’t go, that money is wasted!"\n\nHe trudged two hours through freezing winds, arrived shivering, and could barely enjoy a single act. Yet whether he stayed or went, the $150 was already gone.', concept: 'Sunk Cost Fallacy', theory: 'The Sunk Cost Fallacy is the tendency to continue an endeavor once an unrecoverable investment of money, time, or effort has been made, even when abandoning it yields higher future utility. Rational decision-making evaluates only marginal future costs and benefits.', mapping: ['The $150 ticket bought a month ago → An irreversible sunk cost that cannot be recovered.', 'Trudging through the blizzard → Incurring new marginal pain solely to justify a past expense.', 'Shivering through the opera → Lower net future utility caused by refusing to write off a past loss.'] } },
+      { id: 'psy-survivorship', domain: 'psychology', zh: { title: '神廟牆上的倖存者畫像', story: '古海港有一座海神廟，牆上掛滿了數百幅畫像，全是遇到海難後向海神祈禱而平安歸來的水手所贈。祭司指著牆壁自豪地對訪客說：「你看，向海神祈禱是多麼靈驗！」\n\n站在一旁的哲學家看了一會，平靜地反問：「祭司大人，請問那些同樣虔誠祈禱、最後卻沉入海底的水手，他們的畫像掛在哪裡？」', concept: '倖存者偏差', theory: '倖存者偏差（Survivorship Bias）是一種嚴重的邏輯與統計選擇偏差：當我們只觀察經過篩選後「存活下來」的樣本，而忽略了已消失或沉默的失敗樣本時，會系統性地高估成功機率，並錯誤歸因成功的原因。', mapping: ['牆上掛滿平安歸來的水手畫像 → 唯一可見的「倖存樣本」。', '沉入海底未能掛畫的水手 → 被過濾掉、不可見的「失敗樣本」（分母缺失）。', '祭司認定祈禱極為靈驗 → 基於殘缺數據得出的虛假因果推論。'] }, en: { title: 'The Portraits in the Sea Temple', story: 'In an ancient port stood a temple whose walls were covered with hundreds of portraits donated by sailors who had prayed during shipwrecks and survived. The priest gestured proudly at the wall: "Behold the undeniable power of prayer!"\n\nA visiting philosopher studied the paintings for a moment and asked quietly, "Tell me, priest—where are the portraits of those who prayed just as fervently, and drowned?"', concept: 'Survivorship Bias', theory: 'Survivorship bias is a selection error where analysis focuses exclusively on subjects that passed a visibility filter while overlooking those that failed and disappeared. This systematically inflates perceived success rates and produces false causal conclusions.', mapping: ['Portraits of surviving sailors → The visible subset that passed the survival filter.', 'Drowned sailors with no portraits → The missing denominator of silent failures.', 'The priest’s claim of efficacy → A false causal inference drawn from truncated data.'] } },
+      { id: 'psy-anchoring', domain: 'psychology', zh: { title: '地毯商人的第一聲喊價', story: '旅人在市集看中一條手工地毯，心中原本估計大概值五百銀幣。地毯商人笑著遞上一杯薄荷茶，隨口說：「這條是蘇丹御用織坊的珍品，平時賣三千，今天看你有緣，算你一千二吧。」\n\n旅人聽完大吃一驚，立刻還價到九百。經過一番激烈拉鋸，旅人最終以一千銀幣成交，臨走時還洋洋得意，覺得自己硬生生砍掉了兩千銀幣的暴利。', concept: '錨定效應', theory: '錨定效應（Anchoring Effect）是行為經濟學中的認知捷徑：人類在對未知數值進行判斷時，會過度依賴最先接觸到的參考數字（錨），即使該數字明顯荒謬或無關，後續的調整也往往不足（Insufficient Adjustment）。', mapping: ['商人隨口喊出的三千銀幣 → 刻意植入的高位初始「錨點」。', '旅人忘記原本五百的估價改還價九百 → 認知判斷被錨點強力拉偏，調整幅度遠遠不足。', '花一千成交卻覺得賺了兩千 → 以虛構錨點為參照系產生的虛假獲得感。'] }, en: { title: 'The Rug Merchant’s First Number', story: 'A traveler spotted a handwoven rug in a bazaar and privately figured it was worth about 500 silver coins. The merchant poured him mint tea and remarked casually, "From the Sultan’s workshop—normally 3,000, but for you today, 1,200."\n\nStartled, the traveler countered at 900. After lively haggling, they settled at 1,000. The traveler walked away beaming, proud that he had negotiated 2,000 coins off the price.', concept: 'Anchoring Effect', theory: 'The Anchoring Effect is a cognitive bias in which an initial reference number—even an arbitrary or inflated one—disproportionately shapes subsequent judgments. People adjust away from the anchor, but almost always insufficiently.', mapping: ['The merchant’s casual mention of 3,000 → An artificially high initial anchor.', 'Countering at 900 despite a 500 mental estimate → Insufficient adjustment away from the implanted anchor.', 'Paying 1,000 and feeling victorious → Measuring value relative to the anchor rather than objective worth.'] } },
+      { id: 'tax-transfer-pricing', domain: 'intl_tax', zh: { title: '海島上的神奇香料配方', story: '某大商號在稅率高達三成的王國首都經營酒樓，每年營業額一千萬，廚師、侍應與食客全都在首都。但每年結帳時，首都酒樓的帳面利潤卻幾乎是零。\n\n原來商號在千里外一個免稅小島註冊了一間「香料圖書館」，裡面只有一張書桌和一個信箱，卻名義上擁有酒樓的秘製醬料配方。首都酒樓每年必須向這間小島空殼支付九百五十萬的「配方使用費」。王國稅官查帳後，決定派人去看看那張書桌究竟值不值九百五十萬。', concept: '轉讓定價與獨立交易原則', theory: '轉讓定價（Transfer Pricing）指跨國企業關聯實體間的內部定價。為防止稅基侵蝕與利潤轉移（BEPS），國際稅法要求關聯交易必須符合「獨立交易原則」（Arm\'s Length Principle）及 DEMPE 功能分析，利潤歸屬須與真實的價值創造、人員及風險承擔相匹配。', mapping: ['免稅小島上只有書桌的「香料圖書館」 → 缺乏經濟實質（Economic Substance）的低稅區控股/IP實體。', '高達九百五十萬的配方使用費 → 人為拉高的跨境特許權使用費，用以剝離高稅區利潤。', '稅官檢視書桌是否值這個價 → 稅務機關運用「獨立交易原則」對關聯定價進行調整與反避稅審查。'] }, en: { title: 'The Secret Spice Recipe on a Tiny Island', story: 'A grand restaurant in a high-tax capital earned 10 million gold coins a year. All its chefs, diners, and kitchens were in the capital, yet on paper the restaurant barely broke even.\n\nIt turned out the owner had registered a "Spice Library" on a tax-free island—consisting of one desk and a mailbox—that legally owned the secret sauce recipe. Every year, the capital restaurant paid 9.5 million in "recipe royalties" to the island. Eventually, the royal tax inspector sailed out to see whether one desk was truly worth 9.5 million.', concept: "Transfer Pricing & Arm's Length Principle", theory: "Transfer pricing governs the prices charged between related entities of a multinational group. To curb Base Erosion and Profit Shifting (BEPS), international tax rules enforce the Arm's Length Principle and DEMPE substance tests, requiring profits to align with where real economic value, people, and risks reside.", mapping: ['The island Spice Library with one desk → A low-tax IP holding entity lacking economic substance.', '9.5 million in recipe royalties → Inflated intercompany royalties stripping taxable profit out of the operating jurisdiction.', 'Inspector testing what the desk is worth → Tax authorities applying the Arm’s Length Principle to reallocate profits.'] } },
+      { id: 'tax-pe', domain: 'intl_tax', zh: { title: '客棧裡常駐的簽約書記', story: '鄰國的絲綢大商不想在本地繳納商業所得稅，因此刻意不在本地租用店面，只派了一位名叫阿誠的夥計，長住在城中心的客棧裡。\n\n商號對外宣稱阿誠只是來「聯絡感情」的。但實際上，阿誠每天在客棧大堂裡與本地布莊談妥價格，並直接拿出印章代表商號簽署具約束力的買賣合約。年底稅務官找上門來，宣稱即使商號沒有店面，這張客棧茶桌在法律上已經等同於他們的本地分行。', concept: '常設機構', theory: '常設機構（Permanent Establishment, PE）是國際稅收協定中劃分來源國徵稅權的關鍵門檻。除固定營業場所外，若非居民企業在當地擁有「非獨立代理人」（Dependent Agent），習慣性地代表企業締結或主導簽署合約，即構成代理人常設機構（Agency PE），須就歸屬利潤在當地納稅。', mapping: ['刻意不租店面以避開稅網 → 試圖規避「固定場所常設機構」（Fixed Place PE）。', '阿誠在客棧大堂習慣性代表簽約 → 構成「非獨立代理人常設機構」（Dependent Agent PE）。', '茶桌被視同本地分行 → 來源國取得對歸屬於該常設機構利潤的徵稅權。'] }, en: { title: 'The Clerk Who Signed Contracts at the Inn', story: 'A foreign silk merchant wanted to avoid local income tax, so he refused to rent a shop. Instead, he sent his clerk, Chen, to live indefinitely at a central inn.\n\nThe merchant claimed Chen was merely "building goodwill." In practice, Chen negotiated prices every day in the inn’s lobby and stamped binding sales contracts on the merchant’s behalf. At year-end, the tax collector arrived and declared that even without a storefront, that tea table legally counted as a local branch.', concept: 'Permanent Establishment (PE)', theory: 'Permanent Establishment is the treaty threshold determining when a foreign enterprise has sufficient taxable nexus in a source country. Beyond a fixed place of business, a Dependent Agent who habitually concludes—or plays the principal role in concluding—contracts triggers an Agency PE.', mapping: ['Refusing to rent a shop → Attempting to avoid a Fixed Place PE.', 'Chen habitually stamping binding contracts → Triggering a Dependent Agent PE.', 'The tea table treated as a local branch → Source-country taxing rights over profits attributable to the PE.'] } },
+      { id: 'tax-treaty-shopping', domain: 'intl_tax', zh: { title: '繞道三國的免稅商隊', story: '甲國與丙國素來沒有關稅優惠，商隊直接運貨過境須繳兩成關稅。但乙國同時與甲、丙兩國簽有零關稅友好條約。\n\n於是甲國商人在乙國邊境搭起一座簡陋木棚，貨物從甲國出發，先運進木棚轉一圈、換張乙國印章的單據，當天便原封不動運往丙國，藉此享受零關稅。丙國關長察覺後立下新例：凡是只為免稅而設、毫無實質商業目的的過路木棚，一律取消優惠。', concept: '擇協避稅與主要目的測試', theory: '擇協避稅（Treaty Shopping）指第三國納稅人透過在中間國設立導管公司（Conduit Company），不當獲取雙邊稅收協定的預提稅減免。OECD 多邊公約（MLI）引入「主要目的測試」（Principal Purpose Test, PPT），若某安排的主要目的之一是獲取協定優惠，則拒絕給予該優惠。', mapping: ['在乙國邊境搭起的過路木棚 → 缺乏實質營運的導管公司（Conduit Entity）。', '換張單據即享零關稅 → 濫用雙邊稅收協定的擇協避稅行為。', '關長取消無實質商業目的之優惠 → 國際稅法中的主要目的測試（PPT）反濫用條款。'] }, en: { title: 'The Detour Through a Wooden Shed', story: 'Kingdom A and Kingdom C had no trade treaty, so direct caravans paid a 20% tariff. Kingdom B, however, held zero-tariff treaties with both.\n\nA merchant from A built a tiny shed just across B’s border. His wagons rolled into the shed, received a Kingdom B stamp, and rolled straight on to C duty-free. Seeing through the ruse, Kingdom C’s customs chief issued a new rule: any detour whose principal purpose is merely to claim a treaty discount forfeits the exemption.', concept: 'Treaty Shopping & Principal Purpose Test (PPT)', theory: 'Treaty shopping occurs when residents of a third state interpose a conduit entity in a treaty jurisdiction solely to obtain reduced withholding taxes. Under the OECD MLI, the Principal Purpose Test (PPT) denies treaty benefits if obtaining that benefit was one of the principal purposes of the arrangement.', mapping: ['The border shed in Kingdom B → An interposed conduit company with no real commercial function.', 'Stamping paperwork to claim zero tariff → Treaty shopping to exploit bilateral tax treaties.', 'Denying exemptions lacking commercial purpose → Application of the Principal Purpose Test (PPT) anti-abuse rule.'] } },
+      { id: 'mgmt-goodhart', domain: 'management', zh: { title: '按重量計酬的造釘廠', story: '鐵匠舖的東家為了提高產量，宣布不再按日發薪，而是改為「按每天造出的鐵釘總重量」發放獎金。\n\n一個月後，倉庫裡堆滿了如手臂般粗大、重達數斤的巨型鐵釘，卻根本釘不進任何木板。東家大怒，立刻改為「按鐵釘的數量」計酬。\n\n結果下個月，工匠們造出成千上萬根細如髮絲、一敲就彎的微型鐵釘。兩次改革，數據都創下歷史新高，但鐵匠舖卻因為賣不出一根好釘子而倒閉。', concept: '古德哈特定律', theory: '古德哈特定律（Goodhart\'s Law）指出：「當一個衡量指標變成目標時，它就不再是一個好指標。」在組織管理中，過度綁定單一量化 KPI 與獎懲，會誘發員工對指標進行博弈（Gaming the Metric），犧牲組織真正的最終價值。', mapping: ['按總重量發獎金 → 員工造出無法使用的巨型鐵釘（指標被博弈）。', '改按數量發獎金 → 員工造出細如髮絲的劣質釘（單一指標的替代扭曲）。', '數據創新高卻倒閉 → 代理指標（Proxy Metric）與組織真實目標（客戶價值）完全脫鉤。'] }, en: { title: 'The Nail Factory Paid by Weight', story: 'To boost output, a forge owner stopped paying daily wages and offered bonuses based on the total weight of nails produced.\n\nA month later, the warehouse overflowed with massive, arm-thick spikes that no carpenter could use. Furious, the owner switched the bonus to the total number of nails produced.\n\nThe next month, the smiths churned out millions of hair-thin pins that bent on the first strike. Both months broke every production record, yet the forge went bankrupt.', concept: "Goodhart's Law", theory: "Goodhart's Law states: 'When a measure becomes a target, it ceases to be a good measure.' Tying high-stakes incentives to a single quantitative KPI invites metric gaming, where agents optimize the proxy at the expense of the organization’s true mission.", mapping: ['Bonuses by weight producing giant spikes → Metric gaming exploiting the weight proxy.', 'Bonuses by count producing hair-thin pins → Distortion shifting to the new single metric.', 'Record metrics alongside bankruptcy → Complete decoupling of KPIs from actual customer value.'] } },
+      { id: 'mgmt-principal-agent', domain: 'management', zh: { title: '只收定額薪水的遠洋船長', story: '富商造了一艘珍貴的遠洋商船，僱用一位船長替自己跑香料航線。富商開出的條件是：每趟平安歸來，船長可領固定薪水，但貨物賺多賺少全歸富商。\n\n船長出海後發現，繞遠路避開風暴雖然耗時多一倍、會錯過市集旺季令香料滯銷，但能確保自己毫髮無傷地領薪水。相反，若改為只按利潤分紅卻不承擔沉船責任，船長又會冒死闖進狂風巨浪去賭一把。富商這才明白，契約的結構比船長的人品更決定航向。', concept: '委託－代理問題', theory: '委託－代理問題（Principal-Agent Problem）發生在資訊不對稱下，代理人（管理者/員工）的個人利益與委託人（股東/業主）的利益不一致時。缺乏激勵相容（Incentive Compatibility）的契約會引發道德風險，導致過度保守或過度冒險。', mapping: ['富商與受僱船長 → 委託人（資產所有者）與代理人（實際執行者）。', '固定薪水下船長刻意繞遠路 → 激勵不足導致的過度保守與效率損失。', '只分紅不擔責時冒死闖風暴 → 不對稱收益結構誘發的道德風險（Moral Hazard）。'] }, en: { title: 'The Salaried Sea Captain', story: 'A merchant built a prized spice ship and hired a captain on a flat salary: return safely and get paid, while all cargo profits went to the merchant.\n\nAt sea, the captain took long, overly cautious detours to avoid any risk, arriving months late after spice prices had crashed. When the merchant switched him to a pure profit bonus with no penalty for losing the ship, the captain began sailing recklessly into typhoons. The merchant realized the contract structure steered the ship more than the captain’s character.', concept: 'Principal-Agent Problem', theory: 'The Principal-Agent Problem arises when an agent acts on behalf of a principal under asymmetric information and misaligned incentives. Without incentive-compatible contracts, moral hazard drives either excessive risk aversion or reckless gambling.', mapping: ['Merchant and hired captain → Principal (owner) and Agent (decision-maker).', 'Flat salary causing slow detours → Under-incentivized risk aversion hurting owner returns.', 'Upside-only bonus causing reckless sailing → Asymmetric payoff structure creating moral hazard.'] } },
+      { id: 'mgmt-conway', domain: 'management', zh: { title: '四個工會合建的宮殿', story: '國王下令建造一座宏偉的宮殿，並將工程平均分給四個互不往來的工會：石匠會、木匠會、琉璃會與水渠會。四個工會各自關起門來畫圖，只在邊界處草草對接。\n\n宮殿落成後，國王走進去大吃一驚：整座宮殿竟自然分割成四個風格迥異、走廊狹窄難通的獨立院落，連排水溝都在交界處拐了四個直角。建築師嘆道：「陛下，我們蓋出來的不是宮殿，而是這四個工會之間的組織架構圖。」', concept: '康威定律', theory: '康威定律（Conway\'s Law）指出：「設計系統的組織，其產出的設計結構必然等同於該組織的溝通結構。」若企業內部部門壁壘森嚴、缺乏跨職能協作，最終交付給客戶的產品或服務必然會暴露出內部的割裂與摩擦。', mapping: ['四個互不往來的獨立工會 → 存在嚴重溝通壁壘的職能孤島（Organizational Silos）。', '宮殿自然分割成四個難通的院落 → 產品與系統架構直接映射了內部組織邊界。', '排水溝在交界處拐直角 → 跨部門介面摩擦直接轉嫁為最終使用體驗的缺陷。'] }, en: { title: 'The Palace Built by Four Guilds', story: 'A king commissioned a grand palace and divided the work equally among four rival guilds—stone, timber, glass, and aqueducts—who refused to speak to one another except through formal memos at the borders.\n\nWhen the palace opened, the king gasped: it was split into four clashing courtyards connected by awkward, narrow hallways, with water channels making jagged turns at every boundary. The chief architect sighed, "Your Majesty, we did not build a palace—we built a stone replica of our own org chart."', concept: "Conway's Law", theory: "Conway's Law states that organizations design systems that mirror their own communication structures. When teams operate in isolated silos, the resulting product architecture inevitably reflects those internal boundaries and handoff frictions.", mapping: ['Four rival guilds refusing to communicate → Siloed organizational departments.', 'Four clashing courtyards with narrow halls → Product architecture mirroring internal team boundaries.', 'Jagged aqueduct turns at borders → Cross-team coordination friction leaking into the end-user experience.'] } }
+    ];
+
+    const STORAGE_KEYS = { autoLoop: 'fablemind_autoloop', bookmarks: 'fablemind_bookmarks', learned: 'fablemind_learned', settings: 'fablemind_settings' };
+    const state = {
+      screen: 'home', lang: 'zh', speedIndex: 0, speeds: [1.0, 1.2, 0.85],
+      autoLoop: JSON.parse(localStorage.getItem(STORAGE_KEYS.autoLoop) || 'false'),
+      bookmarks: JSON.parse(localStorage.getItem(STORAGE_KEYS.bookmarks) || '[]'),
+      learned: JSON.parse(localStorage.getItem(STORAGE_KEYS.learned) || '[]'),
+      settings: Object.assign({ zhDialect: 'zh-HK', thinkPauseSec: 5 }, JSON.parse(localStorage.getItem(STORAGE_KEYS.settings) || '{}')),
+      activeDomain: null, currentFable: null, ttsState: 'idle', loopTimer: null, loopCountdown: 0, wakeLock: null
+    };
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEYS.autoLoop, JSON.stringify(state.autoLoop));
+      localStorage.setItem(STORAGE_KEYS.bookmarks, JSON.stringify(state.bookmarks));
+      localStorage.setItem(STORAGE_KEYS.learned, JSON.stringify(state.learned));
+      localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(state.settings));
+      updateBadges();
+    }
+
+    function updateBadges() {
+      document.getElementById('bookmark-count').textContent = state.bookmarks.length;
+      document.getElementById('learned-count').textContent = state.learned.length;
+      document.getElementById('toggle-autoloop-home').checked = state.autoLoop;
+      const loopLabel = state.autoLoop ? '🎧 連播: 開' : '🎧 連播: 關';
+      const btnFableLoop = document.getElementById('btn-fable-loop');
+      const btnRevealLoop = document.getElementById('btn-reveal-loop');
+      btnFableLoop.textContent = loopLabel;
+      btnRevealLoop.textContent = loopLabel;
+      btnFableLoop.classList.toggle('loop-on', state.autoLoop);
+      btnRevealLoop.classList.toggle('loop-on', state.autoLoop);
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.remove('show'), 2200);
+    }
+
+    let availableVoices = [];
+    function loadVoices() { if ('speechSynthesis' in window) availableVoices = window.speechSynthesis.getVoices() || []; }
+    if ('speechSynthesis' in window) { loadVoices(); window.speechSynthesis.onvoiceschanged = loadVoices; }
+
+    function pickBestVoice(lang) {
+      if (!availableVoices.length) loadVoices();
+      if (lang === 'en') return availableVoices.find(v => /^en[-_](US|GB)/i.test(v.lang)) || availableVoices.find(v => /^en/i.test(v.lang)) || null;
+      const pref = state.settings.zhDialect || 'zh-HK';
+      if (pref === 'zh-HK') {
+        return availableVoices.find(v => /zh[-_]HK|yue/i.test(v.lang)) || availableVoices.find(v => /cantonese|hong kong|sin-?ji/i.test(v.name)) || availableVoices.find(v => /zh[-_]TW/i.test(v.lang)) || availableVoices.find(v => /^zh/i.test(v.lang)) || null;
+      }
+      return availableVoices.find(v => /zh[-_]TW/i.test(v.lang)) || availableVoices.find(v => /^zh/i.test(v.lang)) || null;
+    }
+
+    function stopSpeechAndTimers() {
+      clearInterval(state.loopTimer);
+      state.loopTimer = null;
+      document.getElementById('loop-banner-fable').classList.remove('visible');
+      document.getElementById('loop-banner-reveal').classList.remove('visible');
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      state.ttsState = 'idle';
+      updateTtsButtons();
+      document.getElementById('anim-stage').classList.remove('is-speaking');
+    }
+
+    function updateTtsButtons() {
+      const fableBtn = document.getElementById('btn-fable-tts');
+      const revealBtn = document.getElementById('btn-reveal-tts');
+      if (state.ttsState === 'speaking') { fableBtn.textContent = '⏸️ 暫停'; revealBtn.textContent = '⏸️ 暫停'; }
+      else if (state.ttsState === 'paused') { fableBtn.textContent = '▶️ 繼續'; revealBtn.textContent = '▶️ 繼續'; }
+      else {
+        fableBtn.textContent = state.lang === 'zh' ? '🔊 朗讀 / Listen' : '🔊 Listen';
+        revealBtn.textContent = state.lang === 'zh' ? '🔊 朗讀解析' : '🔊 Listen Analysis';
+      }
+      const spd = state.speeds[state.speedIndex].toFixed(state.speeds[state.speedIndex] === 0.85 ? 2 : 1) + 'x';
+      document.getElementById('btn-fable-speed').textContent = spd;
+      document.getElementById('btn-reveal-speed').textContent = spd;
+    }
+
+    function speakText(text, onComplete) {
+      if (!('speechSynthesis' in window)) { showToast('此瀏覽器不支援語音朗讀'); return; }
+      stopSpeechAndTimers();
+      const utter = new SpeechSynthesisUtterance(text);
+      const voice = pickBestVoice(state.lang);
+      if (voice) { utter.voice = voice; utter.lang = voice.lang; }
+      else { utter.lang = state.lang === 'en' ? 'en-US' : (state.settings.zhDialect || 'zh-HK'); }
+      utter.rate = state.speeds[state.speedIndex];
+      utter.onstart = () => { state.ttsState = 'speaking'; updateTtsButtons(); if (state.screen === 'fable') document.getElementById('anim-stage').classList.add('is-speaking'); };
+      utter.onend = () => { state.ttsState = 'idle'; updateTtsButtons(); document.getElementById('anim-stage').classList.remove('is-speaking'); if (typeof onComplete === 'function') onComplete(); };
+      utter.onerror = () => { state.ttsState = 'idle'; updateTtsButtons(); document.getElementById('anim-stage').classList.remove('is-speaking'); };
+      window.speechSynthesis.speak(utter);
+    }
+
+    function toggleSpeech(getTextFn, onComplete) {
+      if (!('speechSynthesis' in window)) { showToast('此瀏覽器不支援語音朗讀'); return; }
+      if (state.ttsState === 'speaking') { window.speechSynthesis.pause(); state.ttsState = 'paused'; document.getElementById('anim-stage').classList.remove('is-speaking'); updateTtsButtons(); }
+      else if (state.ttsState === 'paused') { window.speechSynthesis.resume(); state.ttsState = 'speaking'; if (state.screen === 'fable') document.getElementById('anim-stage').classList.add('is-speaking'); updateTtsButtons(); }
+      else { speakText(getTextFn(), onComplete); }
+    }
+
+    function getFableSpeechText() { const f = state.currentFable[state.lang]; return `${f.title}。 ${f.story}`; }
+    function getRevealSpeechText() {
+      const f = state.currentFable[state.lang];
+      const mapText = f.mapping.join('。 ');
+      return state.lang === 'zh' ? `背後概念係：${f.concept}。 核心專業概念：${f.theory}。 故事情節對應：${mapText}` : `The concept is ${f.concept}. Core theory: ${f.theory}. Story mapping: ${mapText}`;
+    }
+
+    function startCountdown(bannerId, statusId, seconds, labelFn, onDone) {
+      clearInterval(state.loopTimer);
+      state.loopCountdown = seconds;
+      const banner = document.getElementById(bannerId);
+      const status = document.getElementById(statusId);
+      banner.classList.add('visible');
+      status.textContent = labelFn(state.loopCountdown);
+      state.loopTimer = setInterval(() => {
+        state.loopCountdown -= 1;
+        if (state.loopCountdown <= 0) { clearInterval(state.loopTimer); state.loopTimer = null; banner.classList.remove('visible'); onDone(); }
+        else { status.textContent = labelFn(state.loopCountdown); }
+      }, 1000);
+    }
+
+    function onFableSpeechFinished() {
+      if (!state.autoLoop || state.screen !== 'fable') return;
+      const sec = Number(state.settings.thinkPauseSec) || 5;
+      startCountdown('loop-banner-fable', 'loop-status-fable', sec, (s) => state.lang === 'zh' ? `💭 思考時間... ${s} 秒後自動揭曉概念` : `💭 Pause to reflect... revealing in ${s}s`, () => openRevealScreen(true));
+    }
+
+    function onRevealSpeechFinished() {
+      if (!state.autoLoop || state.screen !== 'reveal') return;
+      startCountdown('loop-banner-reveal', 'loop-status-reveal', 3, (s) => state.lang === 'zh' ? `🎧 ${s} 秒後自動播放下一則全新寓言...` : `🎧 Next fable in ${s}s...`, () => loadNextFable(state.activeDomain));
+    }
+
+    async function syncWakeLock() {
+      if (!('wakeLock' in navigator)) return;
+      try {
+        if (state.autoLoop && state.screen !== 'home') { if (!state.wakeLock) state.wakeLock = await navigator.wakeLock.request('screen'); }
+        else if (state.wakeLock) { await state.wakeLock.release(); state.wakeLock = null; }
+      } catch (_) {}
+    }
+
+    function pickNextLocalFable(domainId) {
+      let pool = domainId ? BUILTIN_FABLES.filter(f => f.domain === domainId) : BUILTIN_FABLES.slice();
+      let unseen = pool.filter(f => !state.learned.includes(f.id));
+      if (!unseen.length) {
+        unseen = pool.filter(f => !state.currentFable || f.id !== state.currentFable.id);
+        if (!unseen.length) unseen = pool;
+      }
+      return unseen[Math.floor(Math.random() * unseen.length)];
+    }
+
+    async function loadNextFable(domainId = null) {
+      stopSpeechAndTimers();
+      state.activeDomain = domainId;
+      state.currentFable = pickNextLocalFable(domainId);
+      renderFableScreen();
+      switchScreen('fable');
+      syncWakeLock();
+      if (state.autoLoop) {
+        setTimeout(() => { if (state.screen === 'fable' && state.autoLoop) speakText(getFableSpeechText(), onFableSpeechFinished); }, 380);
+      }
+    }
+
+    function switchScreen(name) {
+      state.screen = name;
+      document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+      document.getElementById(`screen-${name}`).classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    function renderHomeDomains() {
+      const grid = document.getElementById('domain-grid');
+      grid.innerHTML = DOMAINS.map(d => `<button class="domain-card" data-domain="${d.id}"><span class="domain-emoji">${d.emoji}</span><span class="domain-zh">${d.zh}</span><span class="domain-en">${d.en}</span></button>`).join('');
+      grid.querySelectorAll('.domain-card').forEach(btn => btn.addEventListener('click', () => loadNextFable(btn.dataset.domain)));
+    }
+
+    function syncLangPills() { document.querySelectorAll('.lang-pill button').forEach(btn => btn.classList.toggle('active', btn.dataset.lang === state.lang)); }
+
+    function renderFableScreen() {
+      if (!state.currentFable) return;
+      const d = DOMAINS.find(x => x.id === state.currentFable.domain);
+      const data = state.currentFable[state.lang];
+      document.getElementById('anim-domain-tag').textContent = `${d.emoji} ${d.zh} · ${d.en}`;
+      document.getElementById('anim-svg-container').innerHTML = DOMAIN_SVGS[d.id] || '';
+      document.getElementById('fable-title').textContent = data.title;
+      document.getElementById('fable-body').textContent = data.story;
+      document.getElementById('btn-reveal-concept').textContent = state.lang === 'zh' ? '我睇完故事，揭曉背後概念 →' : 'Reveal the Concept →';
+      syncLangPills(); updateTtsButtons(); updateBadges();
+    }
+
+    function renderRevealScreen() {
+      if (!state.currentFable) return;
+      const d = DOMAINS.find(x => x.id === state.currentFable.domain);
+      const zh = state.currentFable.zh;
+      const en = state.currentFable.en;
+      const active = state.currentFable[state.lang];
+      document.getElementById('reveal-domain-kicker').textContent = `${d.emoji} ${d.zh} · ${d.en}`;
+      document.getElementById('reveal-concept-zh').textContent = zh.concept;
+      document.getElementById('reveal-concept-en').textContent = en.concept;
+      document.getElementById('label-core-theory').textContent = state.lang === 'zh' ? '核心專業概念 · Core Theory' : 'Core Theory';
+      document.getElementById('label-mapping').textContent = state.lang === 'zh' ? '故事情節對應 · Story-to-Concept Mapping' : 'Story-to-Concept Mapping';
+      document.getElementById('reveal-theory-text').textContent = active.theory;
+      document.getElementById('reveal-mapping-list').innerHTML = active.mapping.map(item => `<li>${item}</li>`).join('');
+      const isSaved = state.bookmarks.some(b => b.id === state.currentFable.id);
+      const saveBtn = document.getElementById('btn-save-bookmark');
+      saveBtn.classList.toggle('saved', isSaved);
+      saveBtn.textContent = isSaved ? '❤️ 已收藏 / Saved' : '📖 收藏 / Save';
+      syncLangPills(); updateTtsButtons(); updateBadges();
+    }
+
+    function openRevealScreen(autoSpeak = false) {
+      stopSpeechAndTimers();
+      if (state.currentFable && !state.learned.includes(state.currentFable.id)) { state.learned.push(state.currentFable.id); saveState(); }
+      renderRevealScreen();
+      switchScreen('reveal');
+      syncWakeLock();
+      if (autoSpeak || state.autoLoop) {
+        setTimeout(() => { if (state.screen === 'reveal' && (autoSpeak || state.autoLoop)) speakText(getRevealSpeechText(), onRevealSpeechFinished); }, 380);
+      }
+    }
+
+    function openModal(title, html, onBind) {
+      document.getElementById('modal-title').textContent = title;
+      const body = document.getElementById('modal-body');
+      body.innerHTML = html;
+      document.getElementById('modal-backdrop').classList.add('open');
+      if (onBind) onBind(body);
+    }
+    function closeModal() { document.getElementById('modal-backdrop').classList.remove('open'); }
+
+    function openBookmarksModal() {
+      if (!state.bookmarks.length) { openModal('❤️ 收藏寓言 · Bookmarks', '<div class="empty-state">暫時未有收藏。揭曉概念後可點擊「📖 收藏」保存！</div>'); return; }
+      const html = state.bookmarks.map(f => {
+        const d = DOMAINS.find(x => x.id === f.domain);
+        return `<div class="list-item" data-id="${f.id}"><div><div class="list-item-title">${f.zh.concept} / ${f.en.concept}</div><div class="list-item-sub">${d ? d.emoji + ' ' + d.zh : ''} · ${f.zh.title}</div></div><span>→</span></div>`;
+      }).join('');
+      openModal('❤️ 收藏寓言 · Bookmarks', html, (body) => {
+        body.querySelectorAll('.list-item').forEach(el => el.addEventListener('click', () => {
+          const found = state.bookmarks.find(b => b.id === el.dataset.id);
+          if (found) { closeModal(); stopSpeechAndTimers(); state.currentFable = found; renderRevealScreen(); switchScreen('reveal'); }
+        }));
+      });
+    }
+
+    function openLearnedModal() {
+      const learnedFables = BUILTIN_FABLES.filter(f => state.learned.includes(f.id));
+      if (!learnedFables.length) { openModal('📚 已學概念 · Learned', '<div class="empty-state">未有已學紀錄。開始你的第一則寓言吧！</div>'); return; }
+      const html = learnedFables.map(f => {
+        const d = DOMAINS.find(x => x.id === f.domain);
+        return `<div class="list-item" data-id="${f.id}"><div><div class="list-item-title">${f.zh.concept} / ${f.en.concept}</div><div class="list-item-sub">${d ? d.emoji + ' ' + d.zh : ''} · ${f.zh.title}</div></div><span>→</span></div>`;
+      }).join('');
+      openModal(`📚 已學概念 (${learnedFables.length}/${BUILTIN_FABLES.length})`, html, (body) => {
+        body.querySelectorAll('.list-item').forEach(el => el.addEventListener('click', () => {
+          const found = BUILTIN_FABLES.find(f => f.id === el.dataset.id);
+          if (found) { closeModal(); stopSpeechAndTimers(); state.currentFable = found; renderRevealScreen(); switchScreen('reveal'); }
+        }));
+      });
+    }
+
+    function openSettingsModal() {
+      const html = `
+        <div class="setting-group">
+          <label class="setting-label" for="sel-dialect">中文語音偏好 · Chinese Voice</label>
+          <select id="sel-dialect">
+            <option value="zh-HK" ${state.settings.zhDialect === 'zh-HK' ? 'selected' : ''}>粵語 Cantonese (zh-HK) — 預設</option>
+            <option value="zh-TW" ${state.settings.zhDialect === 'zh-TW' ? 'selected' : ''}>國語 Mandarin (zh-TW)</option>
+          </select>
+          <div class="setting-help">使用系統內建零成本語音引擎 (window.speechSynthesis)。</div>
+        </div>
+        <div class="setting-group">
+          <label class="setting-label" for="sel-pause">連播思考停頓時間 · Pause-to-Think</label>
+          <select id="sel-pause">
+            <option value="3" ${state.settings.thinkPauseSec == 3 ? 'selected' : ''}>3 秒</option>
+            <option value="5" ${state.settings.thinkPauseSec == 5 ? 'selected' : ''}>5 秒（預設）</option>
+            <option value="8" ${state.settings.thinkPauseSec == 8 ? 'selected' : ''}>8 秒</option>
+          </select>
+        </div>
+        <div class="setting-group">
+          <button class="btn-outline" style="width:100%; color: var(--accent-warm);" id="btn-reset-learned">🔄 重置已學進度 / Reset Learned History</button>
+        </div>`;
+      openModal('⚙️ 設定 · Settings', html, (body) => {
+        body.querySelector('#sel-dialect').addEventListener('change', (e) => { state.settings.zhDialect = e.target.value; saveState(); showToast('已更新語音偏好'); });
+        body.querySelector('#sel-pause').addEventListener('change', (e) => { state.settings.thinkPauseSec = Number(e.target.value); saveState(); showToast('已更新思考停頓時間'); });
+        body.querySelector('#btn-reset-learned').addEventListener('click', () => { state.learned = []; saveState(); showToast('已重置已學紀錄'); closeModal(); });
+      });
+    }
+
+    function bindEvents() {
+      document.getElementById('btn-random-fable').addEventListener('click', () => loadNextFable(null));
+      document.getElementById('toggle-autoloop-home').addEventListener('change', (e) => {
+        state.autoLoop = e.target.checked; saveState();
+        showToast(state.autoLoop ? '🎧 已開啟邊行邊聽連播模式' : '已關閉自動連播模式');
+      });
+      function toggleAutoLoopQuick() {
+        state.autoLoop = !state.autoLoop; saveState(); syncWakeLock();
+        showToast(state.autoLoop ? '🎧 連播模式：開' : '🎧 連播模式：關');
+        if (!state.autoLoop) { clearInterval(state.loopTimer); document.getElementById('loop-banner-fable').classList.remove('visible'); document.getElementById('loop-banner-reveal').classList.remove('visible'); }
+      }
+      document.getElementById('btn-fable-loop').addEventListener('click', toggleAutoLoopQuick);
+      document.getElementById('btn-reveal-loop').addEventListener('click', toggleAutoLoopQuick);
+      document.querySelectorAll('.lang-pill button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const nextLang = btn.dataset.lang;
+          if (state.lang === nextLang) return;
+          state.lang = nextLang;
+          const wasSpeaking = state.ttsState === 'speaking';
+          stopSpeechAndTimers();
+          if (state.screen === 'fable') { renderFableScreen(); if (wasSpeaking) speakText(getFableSpeechText(), onFableSpeechFinished); }
+          else if (state.screen === 'reveal') { renderRevealScreen(); if (wasSpeaking) speakText(getRevealSpeechText(), onRevealSpeechFinished); }
+        });
+      });
+      function cycleSpeed() { state.speedIndex = (state.speedIndex + 1) % state.speeds.length; updateTtsButtons(); showToast(`語速：${state.speeds[state.speedIndex]}x`); }
+      document.getElementById('btn-fable-speed').addEventListener('click', cycleSpeed);
+      document.getElementById('btn-reveal-speed').addEventListener('click', cycleSpeed);
+      document.getElementById('btn-fable-tts').addEventListener('click', () => toggleSpeech(getFableSpeechText, onFableSpeechFinished));
+      document.getElementById('btn-reveal-tts').addEventListener('click', () => toggleSpeech(getRevealSpeechText, onRevealSpeechFinished));
+      document.getElementById('btn-skip-timer-fable').addEventListener('click', () => openRevealScreen(true));
+      document.getElementById('btn-skip-timer-reveal').addEventListener('click', () => loadNextFable(state.activeDomain));
+      document.getElementById('btn-fable-back').addEventListener('click', () => { stopSpeechAndTimers(); switchScreen('home'); syncWakeLock(); });
+      document.getElementById('btn-fable-next').addEventListener('click', () => loadNextFable(state.activeDomain));
+      document.getElementById('btn-reveal-concept').addEventListener('click', () => openRevealScreen(false));
+      document.getElementById('btn-reveal-back').addEventListener('click', () => { stopSpeechAndTimers(); renderFableScreen(); switchScreen('fable'); });
+      document.getElementById('btn-next-concept').addEventListener('click', () => loadNextFable(state.activeDomain));
+      document.getElementById('btn-go-home').addEventListener('click', () => { stopSpeechAndTimers(); switchScreen('home'); syncWakeLock(); });
+      document.getElementById('btn-save-bookmark').addEventListener('click', () => {
+        if (!state.currentFable) return;
+        const idx = state.bookmarks.findIndex(b => b.id === state.currentFable.id);
+        if (idx >= 0) { state.bookmarks.splice(idx, 1); showToast('已取消收藏'); }
+        else { state.bookmarks.unshift(state.currentFable); showToast('❤️ 已收藏至本機書籤'); }
+        saveState(); renderRevealScreen();
+      });
+      document.getElementById('btn-open-bookmarks').addEventListener('click', openBookmarksModal);
+      document.getElementById('btn-open-learned').addEventListener('click', openLearnedModal);
+      document.getElementById('btn-open-settings').addEventListener('click', openSettingsModal);
+      document.getElementById('btn-close-modal').addEventListener('click', closeModal);
+      document.getElementById('modal-backdrop').addEventListener('click', (e) => { if (e.target.id === 'modal-backdrop') closeModal(); });
+    }
+
+    renderHomeDomains();
+    updateBadges();
+    bindEvents();
+  </script>
+</body>
+</html>

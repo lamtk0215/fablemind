@@ -566,6 +566,10 @@
     function pickBestVoice(lang) {
       if (!availableVoices.length) loadVoices();
       if (lang === 'en') {
+        if (state.settings.enVoiceName) {
+          const exact = availableVoices.find(v => v.name === state.settings.enVoiceName);
+          if (exact) return exact;
+        }
         const enVoices = availableVoices.filter(v => /^en/i.test(v.lang) && !NOVELTY_VOICES.test(v.name));
         return (
           enVoices.find(v => /siri|enhanced|premium|natural/i.test(v.name) && /en[-_](US|GB)/i.test(v.lang)) ||
@@ -575,12 +579,17 @@
           null
         );
       }
+      if (state.settings.zhVoiceName) {
+        const exact = availableVoices.find(v => v.name === state.settings.zhVoiceName);
+        if (exact) return exact;
+      }
       const pref = state.settings.zhDialect || 'zh-HK';
       if (pref === 'zh-HK') {
+        const hkVoices = availableVoices.filter(v => /zh[-_]HK|yue/i.test(v.lang) || /cantonese|hong kong|sin-?ji|aasing|善怡|阿星/i.test(v.name));
         return (
-          availableVoices.find(v => /zh[-_]HK|yue/i.test(v.lang) && /siri|enhanced|premium|sin-?ji/i.test(v.name)) ||
-          availableVoices.find(v => /zh[-_]HK|yue/i.test(v.lang)) ||
-          availableVoices.find(v => /cantonese|hong kong|sin-?ji/i.test(v.name)) ||
+          hkVoices.find(v => /siri|premium|enhanced|natural|增強|優質/i.test(v.name)) ||
+          hkVoices.find(v => /sin-?ji|善怡/i.test(v.name)) ||
+          hkVoices[0] ||
           availableVoices.find(v => /zh[-_]TW/i.test(v.lang)) ||
           availableVoices.find(v => /^zh/i.test(v.lang)) ||
           null
@@ -895,14 +904,28 @@
     }
 
     function openSettingsModal() {
+      loadVoices();
+      const zhVoices = availableVoices.filter(v => /zh|yue/i.test(v.lang) || /cantonese|hong kong|sin-?ji|aasing|善怡|阿星/i.test(v.name));
+      const zhOptions = [
+        `<option value="">自動揀最自然粵語聲（預設）</option>`,
+        ...zhVoices.map(v => `<option value="${v.name}" ${state.settings.zhVoiceName === v.name ? 'selected' : ''}>${v.name} (${v.lang})</option>`)
+      ].join('');
+
       const html = `
         <div class="setting-group">
-          <label class="setting-label" for="sel-dialect">中文語音偏好 · Chinese Voice</label>
+          <label class="setting-label" for="sel-dialect">中文語音偏好 · Chinese Dialect</label>
           <select id="sel-dialect">
             <option value="zh-HK" ${state.settings.zhDialect === 'zh-HK' ? 'selected' : ''}>粵語 Cantonese (zh-HK) — 預設</option>
             <option value="zh-TW" ${state.settings.zhDialect === 'zh-TW' ? 'selected' : ''}>國語 Mandarin (zh-TW)</option>
           </select>
-          <div class="setting-help">使用系統內建零成本語音引擎 (window.speechSynthesis)。</div>
+        </div>
+        <div class="setting-group">
+          <label class="setting-label" for="sel-zh-voice">揀粵語講者 · Cantonese Voice</label>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <select id="sel-zh-voice" style="flex:1;">${zhOptions}</select>
+            <button class="btn-outline" id="btn-test-zh" style="padding:8px 12px; white-space:nowrap;">🔊 試聽</button>
+          </div>
+          <div class="setting-help">💡 想 iPhone 廣東話似真人：去 iPhone「設定 → 輔助使用 → 朗讀內容 → 聲音 → 中文 (香港)」下載 <b>Siri</b> 或 <b>增強版 (Enhanced)</b> 聲音，再喺呢度揀返！</div>
         </div>
         <div class="setting-group">
           <label class="setting-label" for="sel-pause">連播思考停頓時間 · Pause-to-Think</label>
@@ -916,7 +939,13 @@
           <button class="btn-outline" style="width:100%; color: var(--accent-warm);" id="btn-reset-learned">🔄 重置已學進度 / Reset Learned History</button>
         </div>`;
       openModal('⚙️ 設定 · Settings', html, (body) => {
-        body.querySelector('#sel-dialect').addEventListener('change', (e) => { state.settings.zhDialect = e.target.value; saveState(); showToast('已更新語音偏好'); });
+        body.querySelector('#sel-dialect').addEventListener('change', (e) => { state.settings.zhDialect = e.target.value; state.settings.zhVoiceName = ''; saveState(); showToast('已更新語音偏好'); });
+        body.querySelector('#sel-zh-voice').addEventListener('change', (e) => { state.settings.zhVoiceName = e.target.value; saveState(); showToast('已切換講者聲音'); });
+        body.querySelector('#btn-test-zh').addEventListener('click', () => {
+          const prevLang = state.lang;
+          state.lang = 'zh';
+          speakText('哈囉！歡迎嚟到寓言智庫，而家試聽緊廣東話講故仔嘅效果。', () => { state.lang = prevLang; });
+        });
         body.querySelector('#sel-pause').addEventListener('change', (e) => { state.settings.thinkPauseSec = Number(e.target.value); saveState(); showToast('已更新思考停頓時間'); });
         body.querySelector('#btn-reset-learned').addEventListener('click', () => { state.learned = []; saveState(); showToast('已重置已學紀錄'); closeModal(); });
       });

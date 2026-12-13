@@ -381,10 +381,11 @@
         </div>
       </header>
       <button class="hero-btn" id="btn-random-fable"><span>🎲</span><span>隨機無限學 / Random Fable</span></button>
+      <button class="hero-btn" id="btn-start-podcast" style="margin-top:10px; background: var(--accent-warm);"><span>🎙️</span><span>一鍵 Podcast 連播 / Play Podcast</span></button>
       <div class="autoloop-card">
         <div class="autoloop-text">
           <span class="autoloop-title">🎧 邊行邊聽自動連播模式</span>
-          <span class="autoloop-desc">Walk &amp; Listen Auto-Loop · 粵語優先</span>
+          <span class="autoloop-desc">Walk &amp; Listen Auto-Loop · 講完自動停頓再接下一則</span>
         </div>
         <label class="switch" aria-label="Walk and Listen Auto-Loop">
           <input type="checkbox" id="toggle-autoloop-home" />
@@ -560,12 +561,30 @@
     function loadVoices() { if ('speechSynthesis' in window) availableVoices = window.speechSynthesis.getVoices() || []; }
     if ('speechSynthesis' in window) { loadVoices(); window.speechSynthesis.onvoiceschanged = loadVoices; }
 
+    const NOVELTY_VOICES = /albert|bad news|bahh|bells|boing|bubbles|cellos|fred|good news|jester|junior|kathy|organ|princess|ralph|superstar|trinoids|whisper|wobble|zarvox/i;
+
     function pickBestVoice(lang) {
       if (!availableVoices.length) loadVoices();
-      if (lang === 'en') return availableVoices.find(v => /^en[-_](US|GB)/i.test(v.lang)) || availableVoices.find(v => /^en/i.test(v.lang)) || null;
+      if (lang === 'en') {
+        const enVoices = availableVoices.filter(v => /^en/i.test(v.lang) && !NOVELTY_VOICES.test(v.name));
+        return (
+          enVoices.find(v => /siri|enhanced|premium|natural/i.test(v.name) && /en[-_](US|GB)/i.test(v.lang)) ||
+          enVoices.find(v => /samantha|daniel|karen|moira|tessa|alex|google us|google uk/i.test(v.name)) ||
+          enVoices.find(v => /^en[-_](US|GB)/i.test(v.lang)) ||
+          enVoices[0] ||
+          null
+        );
+      }
       const pref = state.settings.zhDialect || 'zh-HK';
       if (pref === 'zh-HK') {
-        return availableVoices.find(v => /zh[-_]HK|yue/i.test(v.lang)) || availableVoices.find(v => /cantonese|hong kong|sin-?ji/i.test(v.name)) || availableVoices.find(v => /zh[-_]TW/i.test(v.lang)) || availableVoices.find(v => /^zh/i.test(v.lang)) || null;
+        return (
+          availableVoices.find(v => /zh[-_]HK|yue/i.test(v.lang) && /siri|enhanced|premium|sin-?ji/i.test(v.name)) ||
+          availableVoices.find(v => /zh[-_]HK|yue/i.test(v.lang)) ||
+          availableVoices.find(v => /cantonese|hong kong|sin-?ji/i.test(v.name)) ||
+          availableVoices.find(v => /zh[-_]TW/i.test(v.lang)) ||
+          availableVoices.find(v => /^zh/i.test(v.lang)) ||
+          null
+        );
       }
       return availableVoices.find(v => /zh[-_]TW/i.test(v.lang)) || availableVoices.find(v => /^zh/i.test(v.lang)) || null;
     }
@@ -574,10 +593,10 @@
     let shownIosSilentTip = false;
     const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
-    // Tiny silent WAV to force iOS Safari into Media Playback audio session (plays through speaker even in Silent Mode)
+    // Silent WAV keeps iOS Safari Media Playback session alive across Podcast pause & auto-advance transitions
     const SILENT_WAV = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
     let unlockAudioEl = null;
-    function unlockIosSpeakerAudio() {
+    function unlockIosSpeakerAudio(keepAlive = false) {
       try {
         if ('audioSession' in navigator && navigator.audioSession) {
           navigator.audioSession.type = 'playback';
@@ -588,9 +607,17 @@
           unlockAudioEl = new Audio(SILENT_WAV);
           unlockAudioEl.setAttribute('playsinline', '');
         }
+        unlockAudioEl.loop = Boolean(keepAlive || state.autoLoop);
         const p = unlockAudioEl.play();
         if (p && typeof p.catch === 'function') p.catch(() => {});
       } catch (_) {}
+    }
+
+    function releaseIosKeepAlive() {
+      if (unlockAudioEl) {
+        unlockAudioEl.loop = false;
+        unlockAudioEl.pause();
+      }
     }
 
     function stopSpeechAndTimers() {
@@ -623,16 +650,32 @@
     }
 
     function splitIntoChunks(text) {
-      return text
-        .replace(/\n+/g, '。')
-        .split(/(?<=[。！？.!?])\s*/)
-        .map(s => s.trim())
-        .filter(Boolean);
+      const maxLen = state.lang === 'en' ? 240 : 120;
+      const paragraphs = text.split(/\n+/).map(p => p.trim()).filter(Boolean);
+      const result = [];
+      for (const p of paragraphs) {
+        if (p.length <= maxLen) {
+          result.push(p);
+        } else {
+          const sentences = p.split(/(?<=[。！？.!?])\s*/).map(s => s.trim()).filter(Boolean);
+          let buf = '';
+          for (const s of sentences) {
+            if ((buf + ' ' + s).trim().length <= maxLen) {
+              buf = (buf ? buf + ' ' : '') + s;
+            } else {
+              if (buf) result.push(buf);
+              buf = s;
+            }
+          }
+          if (buf) result.push(buf);
+        }
+      }
+      return result;
     }
 
     function speakText(text, onComplete) {
       if (!('speechSynthesis' in window)) { showToast('此瀏覽器不支援語音朗讀'); return; }
-      unlockIosSpeakerAudio();
+      unlockIosSpeakerAudio(state.autoLoop);
       stopSpeechAndTimers();
       const mySession = speechSessionId;
       const chunks = splitIntoChunks(text);
@@ -881,14 +924,29 @@
 
     function bindEvents() {
       document.getElementById('btn-random-fable').addEventListener('click', () => loadNextFable(null));
+      document.getElementById('btn-start-podcast').addEventListener('click', () => {
+        state.autoLoop = true;
+        saveState();
+        unlockIosSpeakerAudio(true);
+        showToast('🎙️ Podcast 連播模式已啟動');
+        loadNextFable(null);
+      });
       document.getElementById('toggle-autoloop-home').addEventListener('change', (e) => {
         state.autoLoop = e.target.checked; saveState();
+        if (!state.autoLoop) releaseIosKeepAlive();
         showToast(state.autoLoop ? '🎧 已開啟邊行邊聽連播模式' : '已關閉自動連播模式');
       });
       function toggleAutoLoopQuick() {
         state.autoLoop = !state.autoLoop; saveState(); syncWakeLock();
         showToast(state.autoLoop ? '🎧 連播模式：開' : '🎧 連播模式：關');
-        if (!state.autoLoop) { clearInterval(state.loopTimer); document.getElementById('loop-banner-fable').classList.remove('visible'); document.getElementById('loop-banner-reveal').classList.remove('visible'); }
+        if (state.autoLoop) {
+          unlockIosSpeakerAudio(true);
+        } else {
+          releaseIosKeepAlive();
+          clearInterval(state.loopTimer);
+          document.getElementById('loop-banner-fable').classList.remove('visible');
+          document.getElementById('loop-banner-reveal').classList.remove('visible');
+        }
       }
       document.getElementById('btn-fable-loop').addEventListener('click', toggleAutoLoopQuick);
       document.getElementById('btn-reveal-loop').addEventListener('click', toggleAutoLoopQuick);
@@ -910,12 +968,12 @@
       document.getElementById('btn-reveal-tts').addEventListener('click', () => toggleSpeech(getRevealSpeechText, onRevealSpeechFinished));
       document.getElementById('btn-skip-timer-fable').addEventListener('click', () => openRevealScreen(true));
       document.getElementById('btn-skip-timer-reveal').addEventListener('click', () => loadNextFable(state.activeDomain));
-      document.getElementById('btn-fable-back').addEventListener('click', () => { stopSpeechAndTimers(); switchScreen('home'); syncWakeLock(); });
+      document.getElementById('btn-fable-back').addEventListener('click', () => { stopSpeechAndTimers(); releaseIosKeepAlive(); switchScreen('home'); syncWakeLock(); });
       document.getElementById('btn-fable-next').addEventListener('click', () => loadNextFable(state.activeDomain));
       document.getElementById('btn-reveal-concept').addEventListener('click', () => openRevealScreen(false));
       document.getElementById('btn-reveal-back').addEventListener('click', () => { stopSpeechAndTimers(); renderFableScreen(); switchScreen('fable'); });
       document.getElementById('btn-next-concept').addEventListener('click', () => loadNextFable(state.activeDomain));
-      document.getElementById('btn-go-home').addEventListener('click', () => { stopSpeechAndTimers(); switchScreen('home'); syncWakeLock(); });
+      document.getElementById('btn-go-home').addEventListener('click', () => { stopSpeechAndTimers(); releaseIosKeepAlive(); switchScreen('home'); syncWakeLock(); });
       document.getElementById('btn-save-bookmark').addEventListener('click', () => {
         if (!state.currentFable) return;
         const idx = state.bookmarks.findIndex(b => b.id === state.currentFable.id);
